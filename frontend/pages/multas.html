@@ -1,0 +1,305 @@
+<div id="multas-content" class="hidden">
+    <div class="page-header">
+        <h2>⚠️ Cargos Extraordinarios</h2>
+        <button class="btn-primary" style="width:auto;padding:0.5rem 1rem;font-size:0.8125rem" onclick="showNuevoCargoModal()">+ Nuevo Cargo</button>
+    </div>
+    <div class="card">
+        <div class="card-body" style="max-height:480px;overflow-y:auto;padding:0.5rem 1.25rem;">
+            <div style="overflow-x:auto;">
+                <table class="data-table" style="font-size:0.8rem;">
+                    <thead>
+                        <tr>
+                            <th>Concepto</th>
+                            <th>Monto</th>
+                            <th>Periodo</th>
+                            <th>Tipo</th>
+                            <th>Unidades</th>
+                            <th>Pagadas</th>
+                            <th>Pendientes</th>
+                            <th>Fecha</th>
+                            <th class="actions">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cargo-table-body">
+                        <tr><td colspan="9" class="empty">No hay cargos registrados</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="no-edificio-msg" class="card">
+    <p class="text-muted" style="text-align:center;padding:2rem">Seleccione un edificio para gestionar cargos extraordinarios.</p>
+</div>
+
+<!-- Modal Nuevo Cargo -->
+<div id="nuevo-cargo-modal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal('nuevo-cargo-modal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Nuevo Cargo Extraordinario</h3>
+            <button class="modal-close" onclick="closeModal('nuevo-cargo-modal')">&times;</button>
+        </div>
+        <form id="nuevo-cargo-form">
+            <div class="form-group">
+                <label>Concepto</label>
+                <input type="text" id="cargo-concepto" required minlength="3" maxlength="200" placeholder="Ej: Multa por inasistencia, Colecta reparación, ..." oninput="clearFieldError('cargo-concepto')">
+            </div>
+            <div class="form-group">
+                <label>Monto (Bs)</label>
+                <input type="number" id="cargo-monto" step="0.10" min="0.10" max="999999.99" required oninput="clearFieldError('cargo-monto')">
+            </div>
+            <div class="form-group">
+                <label>Descripción (opcional)</label>
+                <input type="text" id="cargo-descripcion" maxlength="500" placeholder="Detalle adicional" oninput="clearFieldError('cargo-descripcion')">
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="cargo-es-multa" style="width:auto;margin-right:0.5rem">
+                    Marcar como Multa
+                </label>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('nuevo-cargo-modal')">Cancelar</button>
+                <button type="submit" class="btn-primary">Crear Cargo</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Asignar Unidades -->
+<div id="asignar-modal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal('asignar-modal')"></div>
+    <div class="modal-content" style="max-width:600px">
+        <div class="modal-header">
+            <h3>Aplicar Cargo: <span id="asignar-concepto-label"></span></h3>
+            <button class="modal-close" onclick="closeModal('asignar-modal')">&times;</button>
+        </div>
+        <div style="padding:1.5rem">
+            <div class="filter-bar" style="margin-bottom:1rem">
+                <div class="form-group">
+                    <label>Filtrar por tipo</label>
+                    <select id="asignar-filtro-tipo" style="width:160px" onchange="renderUnidadesAsignar()">
+                        <option value="todos">Todos</option>
+                        <option value="departamento">Departamentos</option>
+                        <option value="parqueo">Parqueos</option>
+                        <option value="baulera">Bauleras</option>
+                        <option value="local">Locales</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-left:auto">
+                    <label>&nbsp;</label>
+                    <label class="checkbox-label" style="font-weight:600">
+                        <input type="checkbox" id="asignar-seleccionar-todas" onchange="toggleTodasUnidades()">
+                        Seleccionar todas
+                    </label>
+                </div>
+            </div>
+            <p id="asignar-ya-asignadas" class="text-muted" style="margin-bottom:0.75rem"></p>
+            <div id="asignar-unidades-list" class="checkbox-group" style="max-height:350px;overflow-y:auto">
+                <p class="text-muted">Cargando unidades...</p>
+            </div>
+            <div style="margin-top:1rem;text-align:right">
+                <button class="btn-cancel" onclick="closeModal('asignar-modal')">Cancelar</button>
+                <button class="btn-primary" onclick="asignarUnidades()">Aplicar a Seleccionadas</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+var currentEdificioId = (app.getEdificioActual() || {}).id || null;
+var asignarCargoId = null;
+var unidadesDisponibles = [];
+
+function closeModal(id) {
+    $('#' + id).addClass('hidden');
+}
+
+async function cargarCargos() {
+    if (!currentEdificioId) return;
+    try {
+        const cargos = await api.multas.list({ edificio_id: currentEdificioId });
+        const $tbody = $('#cargo-table-body');
+        if (!cargos.length) {
+            $tbody.html('<tr><td colspan="9" class="empty">No hay cargos registrados</td></tr>');
+            return;
+        }
+        $tbody.html(cargos.map(c => {
+            const unidades = (c.unidades || []).map(u => u.NombreUnidad || '#' + u.UnidadId).join(', ') || '—';
+            const pagadas = (c.unidades || []).filter(u => u.EstadoPago === 'pagado').length;
+            const pendientes = (c.unidades || []).filter(u => u.EstadoPago === 'pendiente').length;
+            const totalAsignadas = (c.unidades || []).length;
+            const puedeEliminar = pagadas === 0;
+            const tipoBadge = c.EsMulta
+                ? '<span class="badge" style="background:#fef3c7;color:#92400e">Multa</span>'
+                : '<span class="badge" style="background:#dbeafe;color:#1e40af">Cargo</span>';
+            return '<tr>' +
+                '<td><strong>' + escHtml(c.Concepto) + '</strong>' +
+                    (c.Descripcion ? '<br><span class="text-muted">' + escHtml(c.Descripcion) + '</span>' : '') + '</td>' +
+                '<td>' + formatCurrency(c.Monto) + '</td>' +
+                '<td>' + (c.PeriodoAplicacion || '—') + '</td>' +
+                '<td>' + tipoBadge + '</td>' +
+                '<td style="font-size:0.8rem">' + escHtml(totalAsignadas > 0 ? unidades : '<span class="text-muted">Sin asignar</span>') + '</td>' +
+                '<td><span class="badge estado-disponible">' + pagadas + '</span></td>' +
+                '<td><span class="badge ' + (pendientes > 0 ? 'estado-en_mora' : '') + '">' + pendientes + '</span></td>' +
+                '<td>' + formatDate(c.FechaAuditoria) + '</td>' +
+                '<td class="actions">' +
+                    '<button class="btn-sm btn-primary" onclick="mostrarAsignar(' + c.Id + ',\'' + escHtml(c.Concepto) + '\')">Aplicar</button>' +
+                    (puedeEliminar ? '<button class="btn-sm btn-delete" onclick="eliminarCargo(' + c.Id + ')">Eliminar</button>' : '') +
+                '</td></tr>';
+        }).join(''));
+
+    } catch (err) {
+        showToast('Error al cargar cargos: ' + err.message, 'error');
+    }
+}
+
+function showNuevoCargoModal() {
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    $('#cargo-concepto').val('');
+    $('#cargo-monto').val('');
+    $('#cargo-descripcion').val('');
+    $('#cargo-es-multa').prop('checked', false);
+    $('#nuevo-cargo-modal').removeClass('hidden');
+}
+
+$('#nuevo-cargo-form').on('submit', async function(e) {
+    e.preventDefault();
+    const data = {
+        concepto: $('#cargo-concepto').val().trim(),
+        monto: parseFloat($('#cargo-monto').val()),
+        descripcion: $('#cargo-descripcion').val().trim() || null,
+        es_multa: $('#cargo-es-multa').is(':checked')
+    };
+    if (!data.concepto || data.concepto.length < 3) { showFieldError('cargo-concepto', 'El concepto debe tener al menos 3 caracteres'); return; }
+    if (data.concepto.length > 200) { showFieldError('cargo-concepto', 'El concepto no puede exceder 200 caracteres'); return; }
+    if (isNaN(data.monto) || data.monto <= 0) { showFieldError('cargo-monto', 'Ingrese un monto válido mayor a 0'); return; }
+    if (data.monto > 999999.99) { showFieldError('cargo-monto', 'El monto no puede exceder 999,999.99'); return; }
+    if (data.descripcion && data.descripcion.length > 500) { showFieldError('cargo-descripcion', 'La descripción no puede exceder 500 caracteres'); return; }
+
+    try {
+        await api.multas.create(currentEdificioId, data);
+        showToast('Cargo creado correctamente', 'success');
+        closeModal('nuevo-cargo-modal');
+        cargarCargos();
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+});
+
+async function mostrarAsignar(cargoId, concepto) {
+    asignarCargoId = cargoId;
+    $('#asignar-concepto-label').text(escHtml(concepto));
+
+    // Load units from building
+    try {
+        unidadesDisponibles = await api.getUnidades({ edificio_id: currentEdificioId });
+
+        // Get already assigned units for this cargo
+        const cargos = await api.multas.list({ edificio_id: currentEdificioId });
+        const cargo = cargos.find(c => c.Id === cargoId);
+        const asignadas = cargo ? (cargo.unidades || []).map(u => u.UnidadId) : [];
+
+        $('#asignar-ya-asignadas').html(
+            asignadas.length > 0
+                ? 'Ya asignadas anteriormente: <strong>' + asignadas.length + ' unidades</strong> (marcar para recargar)'
+                : 'Aún no se ha asignado a ninguna unidad'
+        );
+        $('#asignar-filtro-tipo').val('todos');
+        renderUnidadesAsignar(asignadas);
+        $('#asignar-modal').removeClass('hidden');
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+}
+
+function renderUnidadesAsignar(asignadas) {
+    if (!asignadas) {
+        // Re-fetch from API or use stored
+        cargarAsignadasYRender();
+        return;
+    }
+    renderUnidadesList(asignadas);
+}
+
+async function cargarAsignadasYRender() {
+    try {
+        const cargos = await api.multas.list({ edificio_id: currentEdificioId });
+        const cargo = cargos.find(c => c.Id === asignarCargoId);
+        const asignadas = cargo ? (cargo.unidades || []).map(u => u.UnidadId) : [];
+        renderUnidadesList(asignadas);
+    } catch (err) {}
+}
+
+function renderUnidadesList(asignadas) {
+    const filtro = $('#asignar-filtro-tipo').val();
+    const filtradas = filtro === 'todos'
+        ? unidadesDisponibles
+        : unidadesDisponibles.filter(u => u.Tipo === filtro);
+
+    if (!filtradas.length) {
+        $('#asignar-unidades-list').html('<p class="text-muted">No hay unidades de este tipo</p>');
+        return;
+    }
+
+    const html = filtradas.map(u => {
+        const yaAsignada = asignadas.includes(u.Id);
+        var labelStyle = yaAsignada ? 'border-left:3px solid #f59e0b;padding-left:0.5rem;' : '';
+        return '<label class="checkbox-label" style="' + labelStyle + '">' +
+            '<input type="checkbox" class="asignar-unidad-cb" value="' + u.Id + '"> ' +
+            escHtml(u.NombreUnidad || '#' + u.Id) + ' - ' + u.Tipo +
+            (u.PropietarioNombre ? ' (' + escHtml(u.PropietarioNombre) + ')' : '') +
+            (yaAsignada ? ' <span class="badge" style="background:#fef3c7;color:#92400e;font-size:0.65rem">recargar</span>' : '') +
+        '</label>';
+    }).join('');
+    $('#asignar-unidades-list').html(html || '<p class="text-muted">No hay unidades</p>');
+    $('#asignar-seleccionar-todas').prop('checked', false);
+}
+
+function toggleTodasUnidades() {
+    const checked = $('#asignar-seleccionar-todas').is(':checked');
+    $('.asignar-unidad-cb').prop('checked', checked);
+}
+
+async function asignarUnidades() {
+    const selected = [];
+    $('.asignar-unidad-cb:checked').each(function() { selected.push(parseInt($(this).val())); });
+    if (!selected.length) { showToast('Seleccione al menos una unidad para aplicar el cargo', 'warning'); return; }
+
+    try {
+        await api.multas.assign(asignarCargoId, selected);
+        showToast('Cargo aplicado a ' + selected.length + ' unidades', 'success');
+        closeModal('asignar-modal');
+        cargarCargos();
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+}
+
+async function eliminarCargo(id) {
+    if (!confirm('¿Eliminar este cargo? No se puede eliminar si alguna unidad ya lo pagó.')) return;
+    try {
+        await api.multas.delete(id);
+        showToast('Cargo eliminado', 'success');
+        cargarCargos();
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+}
+
+function escHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// Init
+$(function() {
+    if (currentEdificioId) {
+        $('#multas-content').removeClass('hidden');
+        $('#no-edificio-msg').addClass('hidden');
+        cargarCargos();
+    }
+});
+</script>

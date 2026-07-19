@@ -1,0 +1,203 @@
+<div class="filter-bar" style="justify-content:space-between;align-items:center">
+    <h2 style="margin:0"> Reportes</h2>
+</div>
+
+<div id="reportes-content" class="hidden">
+
+    <!-- Filtros -->
+    <div class="card">
+        <div class="filter-bar">
+            <div class="form-group">
+                <label>Periodo</label>
+                <input type="month" id="filtro-periodo" style="width:160px">
+            </div>
+            <div class="form-group">
+                <label>Fecha Corte</label>
+                <input type="date" id="filtro-fecha-corte" style="width:160px">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn-primary" style="width:auto;padding:0.5rem 1rem" onclick="cargarMorosidad()"> Consultar Morosidad</button>
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn-primary" style="width:auto;padding:0.5rem 1rem;background:#0891b2" onclick="cargarPagosPorPeriodo()"> Buscar Pagos</button>
+            </div>
+            <div style="flex:1;text-align:right">
+                <button class="btn-primary" style="width:auto;padding:0.5rem 1rem;background:#f59e0b" onclick="exportarReporte('csv')"> Exportar CSV</button>
+                <button class="btn-primary" style="width:auto;padding:0.5rem 1rem;background:#2563eb" onclick="exportarReporte('pdf')"> Exportar PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resumen -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.75rem;margin-bottom:1rem">
+        <div class="card" style="text-align:center;padding:0.75rem">
+            <div style="font-size:1.25rem;font-weight:700;color:#dc2626" id="sum-total-adeudado">Bs 0.00</div>
+            <div style="color:#64748b;font-size:0.75rem">Total Adeudado</div>
+        </div>
+        <div class="card" style="text-align:center;padding:0.75rem">
+            <div style="font-size:1.25rem;font-weight:700;color:#d97706" id="sum-unidades-mora">0</div>
+            <div style="color:#64748b;font-size:0.75rem">Unidades en Mora</div>
+        </div>
+        <div class="card" style="text-align:center;padding:0.75rem">
+            <div style="font-size:1.25rem;font-weight:700;color:#2563eb" id="sum-cargos-mora">0</div>
+            <div style="color:#64748b;font-size:0.75rem">Cargos en Mora</div>
+        </div>
+    </div>
+
+    <!-- Detalle Morosidad -->
+    <div class="card">
+        <h3 style="margin-bottom:0.75rem"> Detalle de Morosidad</h3>
+        <div id="morosidad-detalle">
+            <p class="text-muted">Seleccione un edificio y consulte la morosidad</p>
+        </div>
+    </div>
+
+    <!-- Reporte de Pagos -->
+    <div class="card">
+        <h3 style="margin-bottom:0.75rem"> Registro de Pagos</h3>
+        <div id="reporte-pagos-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Unidad</th>
+                        <th>Propietario</th>
+                        <th>Concepto</th>
+                        <th>Monto</th>
+                        <th>Método</th>
+                        <th>Fecha</th>
+                        <th>Periodo</th>
+                    </tr>
+                </thead>
+                <tbody id="reporte-pagos-body">
+                    <tr><td colspan="8" class="empty">Seleccione un edificio y busque por periodo</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<div id="reporte-no-edificio" class="card">
+    <p class="text-muted" style="text-align:center;padding:2rem">Seleccione un edificio para ver reportes.</p>
+</div>
+
+<script>
+var currentEdificioId = (app.getEdificioActual() || {}).id || null;
+
+function formatDate(d) {
+    if (!d) return '';
+    var dt;
+    if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)) {
+        var parts = d.split('T')[0].split('-');
+        dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    } else {
+        dt = new Date(d);
+    }
+    return dt.toLocaleDateString('es-BO', {year:'numeric',month:'2-digit',day:'2-digit'});
+}
+
+function formatCurrency(n) {
+    return 'Bs ' + Number(n).toLocaleString('es-BO', {minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function todayLocal() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function mesActual() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+
+
+async function cargarPagosPorPeriodo() {
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    var periodo = $('#filtro-periodo').val();
+    if (!periodo) { showToast('Seleccione un periodo', 'warning'); return; }
+    try {
+        var pagos = await api.pagos.listar({ edificio_id: currentEdificioId, periodo: periodo });
+        var $body = $('#reporte-pagos-body');
+        if (!pagos || pagos.length === 0) {
+            $body.html('<tr><td colspan="8" class="empty">No hay pagos para este periodo</td></tr>');
+            return;
+        }
+        $body.html(pagos.map(function(p, i) {
+            return '<tr>'
+                + '<td>' + (i + 1) + '</td>'
+                + '<td>' + (p.NombreUnidad || '#' + p.UnidadId) + '</td>'
+                + '<td>' + (p.Propietario || '') + '</td>'
+                + '<td>' + (p.ConceptoLabel || p.ConceptoTipo || '') + '</td>'
+                + '<td>' + formatCurrency(p.MontoPagado) + '</td>'
+                + '<td>' + (p.MetodoPago || '') + '</td>'
+                + '<td>' + formatDate(p.FechaPago) + '</td>'
+                + '<td>' + (periodo) + '</td>'
+                + '</tr>';
+        }).join(''));
+    } catch (err) {
+        $('#reporte-pagos-body').html('<tr><td colspan="8" class="error">Error: ' + err.message + '</td></tr>');
+    }
+}
+
+async function cargarMorosidad() {
+    if (!currentEdificioId) return;
+    try {
+        var fechaCorte = $('#filtro-fecha-corte').val() || todayLocal();
+        var params = { edificio_id: currentEdificioId, fecha_corte: fechaCorte };
+        var periodo = $('#filtro-periodo').val().trim();
+        if (periodo) params.periodo = periodo;
+        var data = await api.reportes.morosidad(params);
+        $('#sum-total-adeudado').text(formatCurrency(data.total_adeudado || 0));
+        $('#sum-unidades-mora').text(data.cantidad_unidades_mora || 0);
+        $('#sum-cargos-mora').text(data.cantidad_cargos_mora || 0);
+        var $cont = $('#morosidad-detalle');
+        if (!data.detalles || !data.detalles.length) {
+            $cont.html('<p style="color:#16a34a;font-weight:600"> No hay unidades en mora</p>');
+            return;
+        }
+        var html = '<table class="data-table"><thead><tr><th>Unidad</th><th>Propietario</th><th>Concepto</th><th>Periodo</th><th>Monto</th><th>Vencimiento</th></tr></thead><tbody>';
+        data.detalles.forEach(function(d) {
+            var tipoLabel = d.TipoDeuda === 'expensa' ? 'Expensa' : 'Cargo Extra';
+            html += '<tr><td>'+(d.NombreUnidad||'#'+d.UnidadId)+'</td><td>'+(d.Propietario||'')+'</td><td>'+tipoLabel+'</td><td>'+d.Periodo+'</td><td style="color:#dc2626;font-weight:600">'+formatCurrency(d.Monto)+'</td><td>'+formatDate(d.FechaVencimiento)+'</td></tr>';
+        });
+        html += '</tbody></table>';
+        $cont.html(html);
+    } catch (err) {
+        $('#morosidad-detalle').html('<p class="text-muted">Error: '+err.message+'</p>');
+    }
+}
+
+async function exportarReporte(tipo) {
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    try {
+        var res = await api.reportes.exportar({
+            tipo: tipo,
+            edificio_id: currentEdificioId,
+            periodo: $('#filtro-periodo').val().trim() || null
+        });
+        if (res.success && res.ruta) {
+            var a = document.createElement('a');
+            a.href = '/' + res.ruta.replace(/\\/g,'/');
+            a.download = res.filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+            showToast('Reporte descargado: '+res.filename, 'success');
+        }
+    } catch (err) {
+        showToast('Error al exportar: '+err.message, 'error');
+    }
+}
+
+$(function() {
+    if (currentEdificioId) {
+        $('#reportes-content').removeClass('hidden');
+        $('#reporte-no-edificio').addClass('hidden');
+        cargarMorosidad();
+        cargarPagosPorPeriodo();
+    }
+});
+</script>

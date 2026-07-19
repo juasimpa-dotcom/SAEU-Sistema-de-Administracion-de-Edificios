@@ -1,0 +1,1615 @@
+<div class="filter-bar" style="justify-content:space-between;align-items:center">
+    <h2 style="margin:0">💳 Pagos y Morosidad</h2>
+</div>
+
+<div id="pagos-content" class="hidden">
+
+    <!-- Summary Cards -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0.75rem;margin-bottom:1rem">
+        <div class="card" style="text-align:center;padding:0.75rem">
+            <div style="font-size:1.25rem;font-weight:700;color:#16a34a" id="sum-total-pagado">Bs 0.00</div>
+            <div style="color:#64748b;font-size:0.75rem">Pagado este mes</div>
+        </div>
+        <div class="card" style="text-align:center;padding:0.75rem">
+            <div style="font-size:1.25rem;font-weight:700;color:#d97706" id="sum-total-pendiente">Bs 0.00</div>
+            <div style="color:#64748b;font-size:0.75rem">Pendiente</div>
+        </div>
+        <div class="card" style="text-align:center;padding:0.75rem">
+            <div style="font-size:1.25rem;font-weight:700;color:#dc2626" id="sum-total-mora">Bs 0.00</div>
+            <div style="color:#64748b;font-size:0.75rem">En mora</div>
+        </div>
+        <div class="card" style="text-align:center;padding:0.75rem">
+            <div style="font-size:1.25rem;font-weight:700;color:#2563eb" id="sum-cant-pendientes">0</div>
+            <div style="color:#64748b;font-size:0.75rem">Pendientes / Morosos</div>
+        </div>
+        <div class="card" style="text-align:center;padding:0.75rem">
+            <div style="font-size:1.25rem;font-weight:700;color:#7c3aed" id="sum-total-saldo-favor">Bs 0.00</div>
+            <div style="color:#64748b;font-size:0.75rem">Saldo a Favor</div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card" id="filters-card">
+        <div class="filter-bar">
+            <div class="form-group">
+                <label>Periodo (YYYY-MM)</label>
+                <input type="text" id="filtro-periodo" placeholder="2026-06" style="width:140px">
+            </div>
+            <div class="form-group" id="filtro-estado-group">
+                <label>Estado</label>
+                <select id="filtro-estado-pago">
+                    <option value="">Todos</option>
+                    <option value="pendiente">Pendiente</option>
+                    <option value="pagado">Pagado</option>
+                    <option value="mora">En Mora</option>
+                </select>
+            </div>
+            <div class="form-group" id="btn-buscar-group">
+                <label>&nbsp;</label>
+                <button class="btn-primary" style="width:auto;padding:0.5rem 1rem" onclick="cargarPagos()">🔍 Buscar</button>
+            </div>
+            <div style="flex:1;text-align:right">
+                <button class="btn-primary btn-admin-only" style="width:auto;padding:0.5rem 1rem;background:#7c3aed" onclick="abrirReporteRecibos()">📄 Reporte Recibos</button>
+                <button class="btn-primary btn-admin-only" style="width:auto;padding:0.5rem 1rem;background:#0891b2" onclick="abrirExportarPendientes()">📤 Deudas Pendientes</button>
+                <button class="btn-primary btn-admin-only" style="width:auto;padding:0.5rem 1rem;background:#2563eb" onclick="cargarDeudasPendientes()">🔄 Refrescar Deudas</button>
+                <button class="btn-primary" id="btn-nuevo-pago" style="width:auto;padding:0.5rem 1rem;background:#16a34a" onclick="showNuevoPagoModal()">+ Nuevo Pago</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Pagos / Cargos -->
+    <div class="card">
+        <h3 style="margin-bottom:0.75rem">📋 Registro de Pagos</h3>
+        <div class="card-body" style="max-height:480px;overflow-y:auto;padding:0.5rem 1.25rem;">
+            <div style="overflow-x:auto;">
+                <table class="data-table" style="font-size:0.8rem;">
+                    <thead>
+                        <tr>
+                            <th>Unidad</th>
+                            <th>Tipo</th>
+                            <th>Propietario</th>
+                            <th>Inquilino</th>
+                            <th>Concepto</th>
+                            <th>Monto</th>
+                            <th>Metodo</th>
+                            <th>Pagado Por</th>
+                            <th>Fecha</th>
+                            <th>Estado</th>
+                            <th class="actions">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pagos-table-body">
+                        <tr><td colspan="11" class="empty">Seleccione un edificio para ver pagos</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deudas Pendientes Panel -->
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem">
+            <h3 style="margin:0"> Deudas Pendientes</h3>
+            <div>
+                <button class="btn-sm" style="background:#2563eb;color:white;border:none;cursor:pointer;padding:0.4rem 0.8rem;margin-right:0.4rem" onclick="cargarDeudasPendientes()"> Refrescar</button>
+            </div>
+        </div>
+        <div id="deudas-filters" style="display:flex;gap:1rem;margin-bottom:0.75rem;flex-wrap:wrap">
+            <div class="form-group" style="margin:0;min-width:160px">
+                <label style="font-size:0.75rem">Tipo Deuda</label>
+                <select id="filtro-deuda-tipo" style="width:100%;padding:0.35rem;border:1px solid #ddd;border-radius:4px;font-size:0.8rem" onchange="cargarDeudasPendientes()">
+                    <option value="">Todos</option>
+                    <option value="expensa">Expensas</option>
+                    <option value="cargo_extra">Cargos Extra</option>
+                    <option value="servicio">Servicios</option>
+                </select>
+            </div>
+            <div class="form-group" id="deudas-filtro-unidad-group" style="margin:0;min-width:220px">
+                <label style="font-size:0.75rem">Unidad / Combo</label>
+                <select id="filtro-deuda-unidad" style="width:100%;padding:0.35rem;border:1px solid #ddd;border-radius:4px;font-size:0.8rem" onchange="cargarDeudasPendientes()">
+                    <option value="">Todas las unidades</option>
+                </select>
+            </div>
+            <div class="form-group" style="margin:0">
+                <label style="font-size:0.75rem">&nbsp;</label>
+                <button class="btn-sm" style="background:#16a34a;color:white;border:none;cursor:pointer;padding:0.4rem 0.8rem" onclick="cargarDeudasPendientes()"> Buscar</button>
+            </div>
+        </div>
+        <div class="card-body" style="max-height:480px;overflow-y:auto;padding:0.5rem 1.25rem;">
+            <div style="overflow-x:auto;">
+                <div id="deudas-pendientes-content">
+                    <p class="text-muted">Seleccione un edificio para ver deudas pendientes</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div id="pago-no-edificio" class="card">
+    <p class="text-muted" style="text-align:center;padding:2rem">Seleccione un edificio para gestionar pagos.</p>
+</div>
+
+<!-- Modal Nuevo Pago -->
+<div id="modal-nuevo-pago" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal('modal-nuevo-pago')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Registrar Pago Manual</h3>
+            <button class="modal-close" onclick="closeModal('modal-nuevo-pago')">&times;</button>
+        </div>
+        <form id="form-nuevo-pago">
+            <div class="form-group">
+                <label>Unidad *</label>
+                <select id="pago-unidad" required>
+                    <option value="">Seleccionar unidad...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Concepto *</label>
+                <select id="pago-concepto-tipo" required>
+                    <option value="expensa">Expensa</option>
+                    <option value="cargo_extra">Cargo Extraordinario</option>
+                    <option value="servicios_basicos">Servicios Básicos</option>
+                    <option value="alquiler">Alquiler</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Detalle de Concepto (opcional)</label>
+                <select id="pago-concepto-detalle">
+                    <option value="">Seleccionar detalle pendiente...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Monto Pagado (Bs) *</label>
+                <input type="number" id="pago-monto" step="0.01" min="0.01" max="999999.99" required placeholder="0.00" oninput="clearFieldError('pago-monto')">
+            </div>
+            <div class="form-group">
+                <label>Método de Pago *</label>
+                <select id="pago-metodo" required>
+                    <option value="qr">QR</option>
+                    <option value="efectivo">Efectivo</option>
+                    <option value="transferencia">Transferencia</option>
+                    <option value="cheque">Cheque</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Fecha de Pago *</label>
+                <input type="date" id="pago-fecha" required>
+            </div>
+            <div class="form-group">
+                <label>Pagado por (opcional)</label>
+                <div style="display:flex;gap:0.5rem;">
+                    <select id="pago-pagado-tipo" style="flex:1;padding:0.65rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem;background:white;">
+                        <option value="">--</option>
+                        <option value="propietario">Propietario</option>
+                        <option value="inquilino">Inquilino</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                    <input type="text" id="pago-pagado-nombre" maxlength="200" placeholder="Nombre quien paga" style="flex:2;padding:0.65rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem;" oninput="clearFieldError('pago-pagado-nombre')">
+                </div>
+            </div>
+            <div class="form-group" id="pago-combo-group" style="display:none">
+                <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;padding:0.5rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px">
+                    <input type="checkbox" id="pago-incluir-combo">
+                    Incluir deudas de baulera/parqueo
+                </label>
+                <div id="pago-combo-detalles" style="margin-top:0.5rem;display:none"></div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('modal-nuevo-pago')">Cancelar</button>
+                <button type="submit" class="btn-primary">Registrar Pago</button>
+            </div>
+            <div id="pago-result" class="hidden" style="margin-top:0.75rem"></div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Pago Combo -->
+<div id="modal-pago-combo" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal('modal-pago-combo')"></div>
+    <div class="modal-content" style="max-width:600px">
+        <div class="modal-header">
+            <h3>Pagar Combo</h3>
+            <button class="modal-close" onclick="closeModal('modal-pago-combo')">&times;</button>
+        </div>
+        <form id="form-pago-combo">
+            <div id="pc-combo-deudas-list" style="margin-bottom:1rem"></div>
+            <div style="background:#f8fafc;padding:0.75rem;border-radius:6px;margin-bottom:1rem">
+                <div style="display:flex;justify-content:space-between;font-weight:700;font-size:1.1rem">
+                    <span>Total Deudas:</span>
+                    <span id="pc-total-deudas" style="color:#dc2626">Bs 0.00</span>
+                </div>
+                <div id="pc-saldo-favor-box" style="display:none;margin-top:0.5rem;padding:0.5rem;background:#f3e8ff;border-radius:4px;font-size:0.85rem">
+                    <span>Saldo a Favor disponible:</span>
+                    <span id="pc-saldo-favor-monto" style="font-weight:700;color:#7c3aed">Bs 0.00</span>
+                    <label style="display:flex;align-items:center;gap:0.4rem;margin-top:0.3rem;cursor:pointer">
+                        <input type="checkbox" id="pc-aplicar-saldo" checked onchange="aplicarSaldoFavor()">
+                        Aplicar saldo a favor (descontar del total)
+                    </label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Monto a Pagar (Bs) *</label>
+                <input type="number" id="pc-monto" step="0.01" min="0.01" max="999999.99" required placeholder="0.00" style="font-size:1.1rem;font-weight:600" oninput="clearFieldError('pc-monto')">
+                <small style="color:#64748b">Si paga más del total, el excedente se guardará como <strong>Saldo a Favor</strong></small>
+            </div>
+            <div class="form-group">
+                <label>Método de Pago *</label>
+                <select id="pc-metodo" required>
+                    <option value="qr">QR</option>
+                    <option value="efectivo">Efectivo</option>
+                    <option value="transferencia">Transferencia</option>
+                    <option value="cheque">Cheque</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Fecha de Pago *</label>
+                <input type="date" id="pc-fecha" required>
+            </div>
+            <div class="form-group">
+                <label>Pagado por (opcional)</label>
+                <div style="display:flex;gap:0.5rem;">
+                    <select id="pc-pagado-tipo" style="flex:1;padding:0.65rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem;background:white;">
+                        <option value="">--</option>
+                        <option value="propietario">Propietario</option>
+                        <option value="inquilino">Inquilino</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                    <input type="text" id="pc-pagado-nombre" maxlength="200" placeholder="Nombre quien paga" style="flex:2;padding:0.65rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem;" oninput="clearFieldError('pc-pagado-nombre')">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('modal-pago-combo')">Cancelar</button>
+                <button type="submit" class="btn-primary" style="background:#7c3aed">Pagar Combo</button>
+            </div>
+            <div id="pc-result" class="hidden" style="margin-top:0.75rem"></div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Pago Rápido (desde deuda pendiente) -->
+<div id="modal-pago-rapido" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal('modal-pago-rapido')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Pagar Deuda</h3>
+            <button class="modal-close" onclick="closeModal('modal-pago-rapido')">&times;</button>
+        </div>
+        <form id="form-pago-rapido">
+            <input type="hidden" id="pr-unidad-id">
+            <input type="hidden" id="pr-concepto-tipo">
+            <input type="hidden" id="pr-concepto-detalle-id-detalle">
+            <div class="form-group">
+                <label>Unidad</label>
+                <p id="pr-unidad-nombre" style="margin:0.25rem 0;padding:0.5rem;background:#f8fafc;border-radius:4px;font-size:0.875rem;"></p>
+            </div>
+            <div class="form-group">
+                <label>Concepto</label>
+                <p id="pr-concepto-label" style="margin:0.25rem 0;padding:0.5rem;background:#f8fafc;border-radius:4px;font-size:0.875rem;"></p>
+            </div>
+            <div class="form-group">
+                <label>Periodo</label>
+                <p id="pr-periodo" style="margin:0.25rem 0;padding:0.5rem;background:#f8fafc;border-radius:4px;font-size:0.875rem;"></p>
+            </div>
+            <div class="form-group">
+                <label>Monto Pagado (Bs) *</label>
+                <input type="number" id="pr-monto" step="0.01" min="0.01" max="999999.99" required placeholder="0.00" oninput="clearFieldError('pr-monto')">
+            </div>
+            <div class="form-group">
+                <label>Método de Pago *</label>
+                <select id="pr-metodo" required>
+                    <option value="qr">QR</option>
+                    <option value="efectivo">Efectivo</option>
+                    <option value="transferencia">Transferencia</option>
+                    <option value="cheque">Cheque</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Fecha de Pago *</label>
+                <input type="date" id="pr-fecha" required>
+            </div>
+            <div class="form-group">
+                <label>Pagado por (opcional)</label>
+                <div style="display:flex;gap:0.5rem;">
+                    <select id="pr-pagado-tipo" style="flex:1;padding:0.65rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem;background:white;">
+                        <option value="">--</option>
+                        <option value="propietario">Propietario</option>
+                        <option value="inquilino">Inquilino</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                    <input type="text" id="pr-pagado-nombre" maxlength="200" placeholder="Nombre quien paga" style="flex:2;padding:0.65rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem;" oninput="clearFieldError('pr-pagado-nombre')">
+                </div>
+            </div>
+            <div id="pr-saldo-box" style="display:none;margin-bottom:0.75rem;padding:0.5rem;background:#f3e8ff;border-radius:4px;font-size:0.85rem">
+                <span>Saldo a Favor disponible:</span>
+                <span id="pr-saldo-monto" style="font-weight:700;color:#7c3aed">Bs 0.00</span>
+                <label style="display:flex;align-items:center;gap:0.4rem;margin-top:0.3rem;cursor:pointer">
+                    <input type="checkbox" id="pr-saldo-check" checked>
+                    Aplicar saldo a favor (descontar del total)
+                </label>
+            </div>
+            <div class="form-group" id="pr-combo-group" style="display:none">
+                <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;padding:0.5rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px">
+                    <input type="checkbox" id="pr-incluir-combo">
+                    Incluir deudas de baulera/parqueo
+                </label>
+                <div id="pr-combo-detalles" style="margin-top:0.5rem;display:none"></div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('modal-pago-rapido')">Cancelar</button>
+                <button type="submit" class="btn-primary">Pagar</button>
+            </div>
+            <div id="pr-result" class="hidden" style="margin-top:0.75rem"></div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Reporte General de Recibos -->
+<div id="modal-reporte-recibos" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal('modal-reporte-recibos')"></div>
+    <div class="modal-content" style="max-width:900px">
+        <div class="modal-header">
+            <h3>📄 Reporte General de Recibos</h3>
+            <button class="modal-close" onclick="closeModal('modal-reporte-recibos')">&times;</button>
+        </div>
+        <div style="margin-bottom:0.75rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+            <div class="form-group" style="margin:0;min-width:160px">
+                <label style="font-size:0.75rem">Periodo</label>
+                <input type="month" id="rr-periodo" style="width:100%;padding:0.35rem;border:1px solid #ddd;border-radius:4px;font-size:0.8rem">
+            </div>
+            <button class="btn-sm" style="background:#2563eb;color:white;border:none;cursor:pointer;padding:0.4rem 0.8rem;margin-top:1.2rem" onclick="cargarReporteRecibos()">🔍 Buscar</button>
+            <button class="btn-sm" style="background:#dc2626;color:white;border:none;cursor:pointer;padding:0.4rem 0.8rem;margin-top:1.2rem" onclick="exportarReporteRecibosPDF()">📕 Exportar PDF</button>
+            <div style="margin-top:1.2rem">
+                <span id="rr-edificio-nombre" style="font-weight:600;color:#475569;margin-left:0.5rem"></span>
+            </div>
+        </div>
+        <div id="rr-loading" class="hidden" style="text-align:center;padding:2rem;color:#64748b">Cargando...</div>
+        <div id="rr-content" style="max-height:65vh;overflow-y:auto">
+            <p class="text-muted" style="text-align:center;padding:2rem">Haga clic en Buscar para ver el reporte</p>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Exportar Deudas Pendientes -->
+<div id="modal-exportar-pendientes" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal('modal-exportar-pendientes')"></div>
+    <div class="modal-content" style="max-width:500px">
+        <div class="modal-header">
+            <h3>📤 Exportar Deudas Pendientes</h3>
+            <button class="modal-close" onclick="closeModal('modal-exportar-pendientes')">&times;</button>
+        </div>
+        <div style="padding:1rem 0">
+            <div class="form-group">
+                <label>Tipo de Deuda (opcional)</label>
+                <select id="ep-tipo" style="width:100%;padding:0.65rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem;background:white;">
+                    <option value="">Todos</option>
+                    <option value="expensa">Expensas</option>
+                    <option value="cargo_extra">Cargos Extra</option>
+                    <option value="servicio">Servicios</option>
+                </select>
+            </div>
+            <div style="display:flex;gap:0.75rem;margin-top:1rem">
+                <button class="btn-primary" style="flex:1;background:#16a34a;justify-content:center" onclick="exportarPendientes('csv')">📄 Exportar CSV</button>
+                <button class="btn-primary" style="flex:1;background:#dc2626;justify-content:center" onclick="exportarPendientes('pdf')">📕 Exportar PDF</button>
+            </div>
+            <div id="ep-result" class="hidden" style="margin-top:0.75rem"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+var currentEdificioId = (app.getEdificioActual() || {}).id || null;
+var allUnidades = [];
+var currentUser = auth.getCurrentUser();
+var userUnidadIds = [];
+var isAdmin = currentUser && (currentUser.rol === 'master' || currentUser.rol === 'administrador');
+
+function closeModal(id) { $('#' + id).addClass('hidden'); }
+
+function formatDate(d) {
+    if (!d) return '';
+    var dt;
+    if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)) {
+        var parts = d.split('T')[0].split('-');
+        dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    } else {
+        dt = new Date(d);
+    }
+    return dt.toLocaleDateString('es-BO', {year:'numeric',month:'2-digit',day:'2-digit'});
+}
+
+function todayLocal() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function cleanParams(obj) {
+    var out = {};
+    Object.keys(obj).forEach(function(k) {
+        if (obj[k] !== null && obj[k] !== undefined && obj[k] !== '') out[k] = obj[k];
+    });
+    return out;
+}
+
+function formatCurrency(n) {
+    return 'Bs ' + Number(n).toLocaleString('es-BO', {minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+// Init
+$(function() {
+    if (!isAdmin) {
+        // Propietario/Inquilino: detectar automaticamente edificio y unidades
+        api.getUnidades({}).then(function(us) {
+            if (us && us.length) {
+                currentEdificioId = us[0].EdificioId;
+                userUnidadIds = us.map(function(u) { return u.Id; });
+                allUnidades = us;
+                $('.btn-admin-only').hide();
+                $('#btn-nuevo-pago').hide();
+                $('#deudas-filtro-unidad-group').hide();
+                $('#pagos-content').removeClass('hidden');
+                $('#pago-no-edificio').addClass('hidden');
+                cargarPagos();
+                cargarDeudasPendientes();
+                cargarResumen();
+            }
+        }).catch(function(err) {
+            showToast('Error al cargar datos: '+err.message, 'error');
+        });
+        return;
+    }
+    if (currentEdificioId) {
+        $('#pagos-content').removeClass('hidden');
+        $('#pago-no-edificio').addClass('hidden');
+        cargarPagos();
+        cargarDeudasPendientes();
+        cargarResumen();
+        cargarUnidadesDeuda();
+    }
+});
+
+// ==========================================
+// CARGA DE DATOS
+// ==========================================
+
+async function cargarPagos() {
+    if (!currentEdificioId) return;
+    var periodo = $('#filtro-periodo').val().trim();
+    var estado = $('#filtro-estado-pago').val();
+    var $tbody = $('#pagos-table-body');
+
+    try {
+        // Si hay filtro por estado, usar endpoint de pendientes
+        if (estado && estado !== '') {
+            var params = { edificio_id: currentEdificioId };
+            if (periodo) params.periodo = periodo;
+            if (estado === 'mora') params.estado = 'en_mora';
+            else params.estado = estado;
+
+            var debts = await api.pagos.pendientes(params);
+            // Filtrar por unidades del usuario si no es admin
+            if (!isAdmin && userUnidadIds.length) {
+                debts = debts.filter(function(d) { return userUnidadIds.indexOf(d.UnidadId) !== -1; });
+            }
+            if (!debts || !debts.length) {
+                $tbody.html('<tr><td colspan="11" class="empty">No hay deudas ' + estado + '</td></tr>');
+                return;
+            }
+            $tbody.html(debts.map(function(d) {
+                var badgeClass = d.EstadoPago === 'pagado' ? 'estado-disponible' : (d.EstadoPago === 'pendiente' ? 'estado-alerta' : '');
+                var badgeText = d.EstadoPago === 'pagado' ? 'Pagado' : (d.EstadoPago === 'pendiente' ? 'Pendiente' : d.EstadoPago);
+                var acciones = '';
+                if (isAdmin && d.EstadoPago === 'pendiente') {
+                    var concLabel = d.ConceptoLabel || (d.ConceptoTipo === 'expensa' ? 'Expensa' : d.ConceptoTipo === 'cargo_extra' ? 'Cargo Extra' : d.ConceptoTipo === 'servicio' ? 'Servicio' : d.ConceptoTipo);
+                    acciones += '<button class="btn-sm btn-pagar-deuda" style="background:#16a34a;color:white;border:none;cursor:pointer" data-id="'+d.Id+'" data-tipo="'+d.ConceptoTipo+'" data-unidad="'+d.UnidadId+'" data-monto="'+d.Monto+'" data-periodo="'+(d.Periodo||'')+'" data-unidad-nombre="'+(d.NombreUnidad||'#'+d.UnidadId)+'" data-concepto-label="'+concLabel+'" data-propietario="'+(d.Propietario||'')+'" data-inquilino="'+(d.Inquilino||'-')+'"> Pagar</button>';
+                }
+                return '<tr>' +
+                    '<td>' + (d.NombreUnidad || '#' + d.UnidadId) + '</td>' +
+                    '<td>' + (d.ConceptoTipo || '') + '</td>' +
+                    '<td>' + (d.Propietario || '') + '</td>' +
+                    '<td>' + (d.Inquilino || '-') + '</td>' +
+                    '<td>' + concLabel + '</td>' +
+                    '<td><strong>' + formatCurrency(d.Monto) + '</strong></td>' +
+                    '<td>' + (d.Periodo || '') + '</td>' +
+                    '<td>-</td>' +
+                    '<td>' + formatDate(d.FechaVencimiento) + '</td>' +
+                    '<td><span class="badge ' + badgeClass + '">' + badgeText + '</span></td>' +
+                    '<td class="actions">' + acciones + '</td>' +
+                    '</tr>';
+            }).join(''));
+            return;
+        }
+
+        // Sin filtro de estado: mostrar pagos historicos
+        var params = { edificio_id: currentEdificioId };
+        if (periodo) params.periodo = periodo;
+        var pagos = await api.pagos.listar(params);
+        // Filtrar por unidades del usuario si no es admin
+        if (!isAdmin && userUnidadIds.length) {
+            pagos = pagos.filter(function(p) { return userUnidadIds.indexOf(p.UnidadId) !== -1; });
+        }
+        if (!pagos || !pagos.length) {
+            $tbody.html('<tr><td colspan="11" class="empty">No hay pagos registrados</td></tr>');
+            return;
+        }
+        var groups = {};
+        pagos.forEach(function(p) {
+            var key = p.ReciboId ? 'r' + p.ReciboId : 'n' + p.Id;
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(p);
+        });
+        var rows = [];
+        Object.values(groups).forEach(function(group) {
+            var isGroup = group.length > 1 && group[0].ReciboId;
+            if (isGroup) {
+                var r = group[0];
+                var total = group.reduce(function(s, x) { return s + x.MontoPagado; }, 0);
+                var concMap = { 'expensa': 'Expensa', 'cargo_extra': 'Cargo Extra', 'servicio': 'Servicio', 'servicios_basicos': 'Servicio' };
+                var uniqConceptos = [...new Set(group.map(function(x) { return x.ConceptoLabel || concMap[x.ConceptoTipo] || x.ConceptoTipo; }))];
+                var uniqProp = [...new Set(group.map(function(x) { return x.Propietario; }))];
+                var uniqUnidades = [...new Set(group.map(function(x) { return x.NombreUnidad || '#' + x.UnidadId; }))];
+                var acciones = '';
+                if (r.ReciboId) {
+                    acciones += '<button class="btn-sm" style="background:#2563eb;color:white;border:none;cursor:pointer" onclick="api.pagos.descargarRecibo('+r.ReciboId+')"> Ver Recibo</button>';
+                }
+                if (isAdmin) {
+                    acciones += '<button class="btn-sm btn-whatsapp-pago" data-unidad="'+r.UnidadId+'" data-monto="'+total+'" data-recibo-id="'+(r.ReciboId||'')+'" style="background:#25d366;color:white;border:none;cursor:pointer" title="Notificar por WhatsApp"> WhatsApp</button>';
+                }
+                rows.push('<tr style="background:#f8fafc;border-top:2px solid #2563eb">' +
+                    '<td><strong>Pago múltiple</strong></td>' +
+                    '<td>(' + uniqUnidades.length + ' unidades)</td>' +
+                    '<td>' + (uniqProp.length === 1 ? uniqProp[0] : 'Varios') + '</td>' +
+                    '<td>-</td>' +
+                    '<td>' + uniqConceptos.join(' + ') + ' (' + group.length + ')</td>' +
+                    '<td><strong>' + formatCurrency(total) + '</strong></td>' +
+                    '<td>' + (r.MetodoPago || '') + '</td>' +
+                    '<td style="font-size:0.8rem;">' + (r.PagadoPorNombre ? (r.PagadoPorNombre + (r.PagadoPorTipo ? ' (' + r.PagadoPorTipo + ')' : '')) : '-') + '</td>' +
+                    '<td>' + formatDate(r.FechaPago) + '</td>' +
+                    '<td><span class="badge estado-disponible">Pagado</span></td>' +
+                    '<td class="actions">' + acciones + '</td>' +
+                    '</tr>' +
+                    '<tr style="font-size:0.8rem;color:#555"><td colspan="11" style="padding:4px 8px 8px 8px;border-bottom:1px solid #e2e8f0"><em>Unidades: ' + uniqUnidades.join(', ') + '</em></td></tr>');
+            } else {
+                var p = group[0];
+                var acciones = '';
+                if (p.ReciboId) {
+                    acciones += '<button class="btn-sm" style="background:#2563eb;color:white;border:none;cursor:pointer" onclick="api.pagos.descargarRecibo('+p.ReciboId+')"> Ver Recibo</button>';
+                }
+                if (isAdmin) {
+                    acciones += '<button class="btn-sm btn-whatsapp-pago" data-unidad="'+p.UnidadId+'" data-monto="'+p.MontoPagado+'" data-recibo-id="'+(p.ReciboId||'')+'" style="background:#25d366;color:white;border:none;cursor:pointer" title="Notificar por WhatsApp"> WhatsApp</button>';
+                }
+                var pagadoPor = p.PagadoPorNombre ? (p.PagadoPorNombre + (p.PagadoPorTipo ? ' (' + p.PagadoPorTipo + ')' : '')) : '-';
+                var concMap = { 'expensa': 'Expensa', 'cargo_extra': 'Cargo Extra', 'servicio': 'Servicio', 'servicios_basicos': 'Servicio' };
+                var concLabel = p.ConceptoLabel || concMap[p.ConceptoTipo] || p.ConceptoTipo || '';
+                rows.push('<tr>' +
+                    '<td>' + (p.NombreUnidad || '#' + p.UnidadId) + '</td>' +
+                    '<td>' + (p.UnidadTipo || '') + '</td>' +
+                    '<td>' + (p.Propietario || '') + '</td>' +
+                    '<td>' + (p.Inquilino || '-') + '</td>' +
+                    '<td>' + concLabel + '</td>' +
+                    '<td><strong>' + formatCurrency(p.MontoPagado) + '</strong></td>' +
+                    '<td>' + (p.MetodoPago || '') + '</td>' +
+                    '<td style="font-size:0.8rem;">' + pagadoPor + '</td>' +
+                    '<td>' + formatDate(p.FechaPago) + '</td>' +
+                    '<td><span class="badge estado-disponible">Pagado</span></td>' +
+                    '<td class="actions">' + acciones + '</td>' +
+                    '</tr>');
+            }
+        });
+        $tbody.html(rows.join(''));
+    } catch (err) {
+        $tbody.html('<tr><td colspan="11" class="error">Error: '+err.message+'</td></tr>');
+    }
+}
+
+async function cargarUnidadesDeuda() {
+    if (!currentEdificioId) return;
+    try {
+        var unidades;
+        if (!isAdmin) {
+            unidades = allUnidades.length ? allUnidades : await api.getUnidades({});
+        } else {
+            unidades = await api.getUnidades({ edificio_id: currentEdificioId });
+        }
+
+        var opt = '<option value="">' + (isAdmin ? 'Todas las unidades' : 'Mis unidades') + '</option>';
+        opt += '<option value="__combo_sep__" disabled style="font-weight:700;background:#f1f5f9">— UNIDADES SUELTAS —</option>';
+        unidades.forEach(function(u) {
+            if (!u.ComboId) {
+                opt += '<option value="u'+u.Id+'">'+(u.NombreUnidad || '#'+u.Id)+' - '+u.Tipo+' ('+(u.PropietarioNombre||'')+')</option>';
+            }
+        });
+
+        try {
+            var combos = await api.request('/unidades/combos?edificio_id=' + currentEdificioId);
+            if (combos && combos.length) {
+                opt += '<option value="__combo_sep__" disabled style="font-weight:700;background:#f1f5f9">— COMBOS —</option>';
+                combos.forEach(function(c) {
+                    var unitLabels = c.unidades.map(function(u) { return u.nombre + ' (' + u.tipo + ')'; }).join(' + ');
+                    opt += '<option value="c'+c.combo_id+'">'+c.nombre+' ('+unitLabels+')</option>';
+                });
+            }
+        } catch(e) {}
+
+        $('#filtro-deuda-unidad').html(opt);
+    } catch (err) {
+        $('#filtro-deuda-unidad').html('<option value="">Error</option>');
+    }
+}
+
+function showPagarDeuda(deudaId, conceptoTipo) {
+    showNuevoPagoModal();
+    var tipoMap = { 'expensa': 'expensa', 'cargo_extra': 'cargo_extra', 'servicio': 'servicios_basicos' };
+    var mappedTipo = tipoMap[conceptoTipo] || 'servicios_basicos';
+    $('#pago-concepto-tipo').val(mappedTipo);
+    var prefix = (conceptoTipo === 'expensa') ? 'pendiente-' : 'cargo-';
+    setTimeout(function() {
+        var opts = $('#pago-concepto-detalle')[0];
+        if (opts) {
+            for (var i = 0; i < opts.options.length; i++) {
+                if (opts.options[i].value === prefix + deudaId) {
+                    opts.selectedIndex = i;
+                    $(opts).trigger('change');
+                    break;
+                }
+            }
+        }
+    }, 500);
+}
+
+// ==========================================
+// PAGO COMBO (varias deudas en un solo recibo)
+// ==========================================
+
+var comboDeudasData = [];
+
+function abrirModalPagoCombo() {
+    if (!comboDeudasData || !comboDeudasData.length) {
+        // Collect from DOM if not already set
+        comboDeudasData = [];
+        $('#deudas-pendientes-content .deuda-check:checked').each(function() {
+            var $cb = $(this);
+            var tipo = $cb.data('tipo');
+            comboDeudasData.push({
+                unidad_id: parseInt($cb.data('unidad')),
+                concepto_tipo: tipo === 'servicio' ? 'servicios_basicos' : tipo,
+                detalle_id: parseInt($cb.data('id')),
+                monto: parseFloat($cb.data('monto')),
+                nombre_unidad: $cb.data('unidad-nombre') || '#' + $cb.data('unidad'),
+                concepto_label: $cb.data('concepto-label') || tipo,
+                periodo: $cb.data('periodo') || '',
+                propietario: $cb.data('propietario') || '',
+                inquilino: $cb.data('inquilino') || ''
+            });
+        });
+    }
+    if (!comboDeudasData.length) { showToast('Seleccione al menos una deuda', 'warning'); return; }
+    mostrarModalPagoCombo();
+}
+
+var pcSaldoFavor = 0;
+var pcMultiUnidad = false;
+
+function aplicarSaldoFavor() {
+    var totalMonto = 0;
+    comboDeudasData.forEach(function(d) { totalMonto += d.monto; });
+    var aplicar = $('#pc-aplicar-saldo').is(':checked');
+    var montoSugerido = aplicar ? Math.max(0, totalMonto - pcSaldoFavor) : totalMonto;
+    $('#pc-monto').val(montoSugerido > 0 ? montoSugerido.toFixed(2) : '0.01');
+}
+
+$('#pc-pagado-tipo').on('change', function() {
+    var val = $(this).val();
+    var $input = $('#pc-pagado-nombre');
+    if (val === 'propietario') {
+        $input.val($(this).data('propietario-nombre')).prop('disabled', true).css('background', '#f1f5f9');
+    } else if (val === 'inquilino') {
+        $input.val($(this).data('inquilino-nombre')).prop('disabled', true).css('background', '#f1f5f9');
+    } else if (val === 'otro') {
+        $input.val('').prop('disabled', false).css('background', 'white');
+    } else {
+        $input.val('').prop('disabled', true).css('background', '#f1f5f9');
+    }
+});
+
+function mostrarModalPagoCombo() {
+    if (!comboDeudasData.length) { showToast('No hay deudas pendientes para pagar', 'warning'); return; }
+
+    var unidadIds = [...new Set(comboDeudasData.map(function(d) { return d.unidad_id; }))];
+    pcMultiUnidad = unidadIds.length > 1;
+    var totalMonto = 0;
+    comboDeudasData.forEach(function(d) { totalMonto += d.monto; });
+
+    // Build unit summary header
+    var seen = {};
+    var unidadesSummary = [];
+    comboDeudasData.forEach(function(d) {
+        if (!seen[d.unidad_id]) {
+            seen[d.unidad_id] = true;
+            unidadesSummary.push({
+                nombre: d.nombre_unidad,
+                propietario: d.propietario || '',
+                inquilino: d.inquilino || ''
+            });
+        }
+    });
+    var summaryHtml = '<div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:0.75rem;margin-bottom:1rem">' +
+        '<div style="font-weight:700;font-size:0.9rem;color:#0369a1;margin-bottom:0.4rem"> Unidades seleccionadas</div>';
+    unidadesSummary.forEach(function(u) {
+        var persona = u.propietario;
+        if (u.inquilino && u.inquilino !== '-' && u.inquilino !== u.propietario) {
+            persona += ' / ' + u.inquilino;
+        }
+        summaryHtml += '<div style="display:flex;justify-content:space-between;padding:0.3rem 0;border-bottom:1px solid #e0f2fe;font-size:0.85rem">' +
+            '<span style="font-weight:600">' + u.nombre + '</span>' +
+            '<span>' + persona + '</span>' +
+            '</div>';
+    });
+    summaryHtml += '</div>';
+
+    var listHtml = summaryHtml + '<table style="width:100%;font-size:0.85rem;border-collapse:collapse">';
+    listHtml += '<tr style="background:#f1f5f9;font-weight:600"><td style="padding:0.4rem">Unidad</td><td style="padding:0.4rem">Concepto</td><td style="padding:0.4rem">Periodo</td><td style="padding:0.4rem;text-align:right">Monto</td></tr>';
+    var lastUnit = '';
+    comboDeudasData.forEach(function(d) {
+        var unitLabel = d.nombre_unidad !== lastUnit ? d.nombre_unidad : '';
+        lastUnit = d.nombre_unidad;
+        listHtml += '<tr><td style="padding:0.3rem;border-bottom:1px solid #e2e8f0">' + unitLabel + '</td>' +
+            '<td style="padding:0.3rem;border-bottom:1px solid #e2e8f0">' + d.concepto_label + '</td>' +
+            '<td style="padding:0.3rem;border-bottom:1px solid #e2e8f0">' + d.periodo + '</td>' +
+            '<td style="padding:0.3rem;border-bottom:1px solid #e2e8f0;text-align:right">' + formatCurrency(d.monto) + '</td></tr>';
+    });
+    listHtml += '</table>';
+
+    $('#pc-combo-deudas-list').html(listHtml);
+    $('#pc-total-deudas').text(formatCurrency(totalMonto));
+    $('#pc-result').addClass('hidden');
+    $('#modal-pago-combo').removeClass('hidden');
+
+    // Multi-unit: force exact payment, disable saldo features
+    if (pcMultiUnidad) {
+        pcSaldoFavor = 0;
+        $('#pc-saldo-favor-box').hide();
+        $('#pc-monto').val(totalMonto.toFixed(2)).prop('readonly', true).css('background', '#f1f5f9');
+        $('#pc-monto').siblings('small').html('Pago exacto requerido al incluir múltiples unidades');
+    } else {
+        // Load saldo a favor for single-unit payment
+        pcSaldoFavor = 0;
+        $('#pc-saldo-favor-box').hide();
+        if (currentEdificioId && unidadIds.length) {
+            api.pagos.saldos({ edificio_id: currentEdificioId, unidad_id: unidadIds[0] }).then(function(arr) {
+                var s = arr && arr.length ? arr[0] : null;
+                if (s && s.saldo && parseFloat(s.saldo) > 0) {
+                    pcSaldoFavor = parseFloat(s.saldo);
+                    $('#pc-saldo-favor-monto').text(formatCurrency(pcSaldoFavor));
+                    $('#pc-saldo-favor-box').show();
+                    aplicarSaldoFavor();
+                } else {
+                    $('#pc-monto').val(totalMonto.toFixed(2));
+                }
+            }).catch(function() {
+                $('#pc-monto').val(totalMonto.toFixed(2));
+            });
+        } else {
+            $('#pc-monto').val(totalMonto.toFixed(2));
+        }
+    }
+    $('#pc-metodo').val('transferencia');
+    $('#pc-fecha').val(todayLocal());
+
+    // Dynamic pagado-por: filter options based on units selected
+    var propietarios = [];
+    var inquilinos = [];
+    comboDeudasData.forEach(function(d) {
+        if (d.propietario && propietarios.indexOf(d.propietario) === -1) propietarios.push(d.propietario);
+        if (d.inquilino && d.inquilino !== '-' && d.inquilino !== d.propietario && inquilinos.indexOf(d.inquilino) === -1) inquilinos.push(d.inquilino);
+    });
+    var pcTipoOpts = '<option value="">--</option><option value="propietario">Propietario</option>';
+    if (inquilinos.length) pcTipoOpts += '<option value="inquilino">Inquilino</option>';
+    pcTipoOpts += '<option value="otro">Otro</option>';
+    $('#pc-pagado-tipo').html(pcTipoOpts).data('propietario-nombre', propietarios.join(', ')).data('inquilino-nombre', inquilinos.join(', '));
+    $('#pc-pagado-nombre').val('').prop('disabled', true);
+}
+
+$('#form-pago-combo').on('submit', async function(e) {
+    e.preventDefault();
+    var monto = parseFloat($('#pc-monto').val());
+    if (!monto || monto <= 0) { showToast('Ingrese un monto válido', 'warning'); return; }
+
+    var $btn = $(this).find('button[type="submit"]');
+    $btn.prop('disabled', true).text('Procesando...');
+    var $result = $('#pc-result');
+    $result.removeClass('hidden').html('<div class="loading"> Registrando pago múltiple...</div>');
+
+    try {
+        var aplicarSaldo = !pcMultiUnidad && $('#pc-aplicar-saldo').is(':checked') && pcSaldoFavor > 0;
+        var payload = {
+            unidad_ids: comboDeudasData.map(function(d) { return d.unidad_id; }),
+            items: comboDeudasData.map(function(d) {
+                return { detalle_id: d.detalle_id, concepto_tipo: d.concepto_tipo, unidad_id: d.unidad_id, monto: d.monto, concepto_label: d.concepto_label, periodo: d.periodo };
+            }),
+            monto_pagado: monto,
+            metodo_pago: $('#pc-metodo').val(),
+            fecha_pago: $('#pc-fecha').val(),
+            pagado_por_tipo: $('#pc-pagado-tipo').val() || null,
+            pagado_por_nombre: $('#pc-pagado-nombre').val().trim() || null,
+            saldo_favor_aplicado: aplicarSaldo ? pcSaldoFavor : 0
+        };
+
+        var res = await api.pagos.pagarMultiple(payload);
+        var saldoMsg = '';
+        if (res.saldo_favor && res.saldo_favor > 0) {
+            saldoMsg = '<br><span style="color:#7c3aed;font-weight:600"> Saldo a Favor generado: ' + formatCurrency(res.saldo_favor) + '</span>';
+        }
+        var aplicarMsg = payload.saldo_favor_aplicado > 0 ? '<br><span style="color:#7c3aed;font-weight:600"> Saldo a Favor aplicado: ' + formatCurrency(payload.saldo_favor_aplicado) + '</span>' : '';
+        $result.html('<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:1rem;color:#16a34a">✅ Pago registrado exitosamente<br>Recibo: '+(res.numero_correlativo||'')+saldoMsg+aplicarMsg+'<br><button class="btn-sm" style="background:#2563eb;color:white;border:none;cursor:pointer;margin-top:0.5rem" onclick="api.pagos.descargarRecibo('+res.recibo_id+')"> Ver Recibo PDF</button></div>');
+        showToast((payload.saldo_favor_aplicado > 0 ? 'Saldo aplicado. ' : '') + 'Pago múltiple registrado' + (res.saldo_favor ? ', con nuevo saldo a favor' : ''), 'success');
+        cargarPagos();
+        cargarResumen();
+        cargarDeudasPendientes();
+        setTimeout(function() { closeModal('modal-pago-combo'); }, 2000);
+    } catch (err) {
+        $result.html('<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1rem;color:#dc2626">❌ '+err.message+'</div>');
+    } finally {
+        $btn.prop('disabled', false).text('Pagar Combo');
+    }
+});
+
+async function cargarResumen() {
+    if (!currentEdificioId) return;
+    try {
+        var r = await api.pagos.resumen({ edificio_id: currentEdificioId });
+        $('#sum-total-pagado').text(formatCurrency(r.total_pagado_mes || 0));
+        $('#sum-total-pendiente').text(formatCurrency(r.total_pendiente || 0));
+        $('#sum-total-mora').text(formatCurrency(r.total_mora || 0));
+        $('#sum-cant-pendientes').text((r.cantidad_pendientes||0) + ' / ' + (r.cantidad_morosos||0));
+        try {
+            var sld = await api.pagos.saldos({ edificio_id: currentEdificioId });
+            var totalSaldo = 0;
+            if (sld && sld.length) { sld.forEach(function(s) { totalSaldo += s.saldo || 0; }); }
+            $('#sum-total-saldo-favor').text(formatCurrency(totalSaldo));
+        } catch(e) {}
+    } catch (err) {}
+}
+
+async function cargarDeudasPendientes() {
+    if (!currentEdificioId) return;
+    try {
+        var params = { edificio_id: currentEdificioId, estado: 'pendiente' };
+        var tipoFiltro = $('#filtro-deuda-tipo').val();
+        var unidadFiltro = $('#filtro-deuda-unidad').val();
+        if (tipoFiltro) params.tipo = tipoFiltro;
+        if (unidadFiltro) {
+            if (unidadFiltro.startsWith('c')) {
+                params.combo_id = parseInt(unidadFiltro.substring(1));
+            } else if (unidadFiltro.startsWith('u')) {
+                params.unidad_id = parseInt(unidadFiltro.substring(1));
+            }
+        }
+        var data = await api.pagos.pendientes(params);
+        if (!isAdmin && userUnidadIds.length) {
+            data = data.filter(function(d) { return userUnidadIds.indexOf(d.UnidadId) !== -1; });
+        }
+        var $cont = $('#deudas-pendientes-content');
+        if (!data || !data.length) {
+            $cont.html('<p style="color:#16a34a;font-weight:600"> No hay deudas pendientes</p>');
+            return;
+        }
+        var total = 0;
+        data.forEach(function(d) { total += parseFloat(d.Monto) || 0; });
+        var esCombo = unidadFiltro && unidadFiltro.startsWith('c');
+        var mostrarCheckboxes = isAdmin && data.length > 1;
+        var html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;flex-wrap:wrap;gap:0.5rem">';
+        html += '<p style="color:#dc2626;font-weight:600;margin:0">Total adeudado: '+formatCurrency(total)+' | Registros: '+data.length+'</p>';
+        if (mostrarCheckboxes) {
+            html += '<div style="display:flex;gap:0.5rem">';
+            html += '<button class="btn-sm" style="background:#7c3aed;color:white;border:none;cursor:pointer;padding:0.4rem 1rem;font-weight:600" onclick="pagarSeleccionados()"> Pagar Seleccionados</button>';
+            html += '<button class="btn-sm" style="background:#f59e0b;color:white;border:none;cursor:pointer;padding:0.4rem 1rem" onclick="toggleAllChecks(this)"> Seleccionar Todo</button>';
+            html += '</div>';
+        }
+        html += '</div>';
+        html += '<table class="data-table" id="deudas-table"><thead><tr>';
+        if (mostrarCheckboxes) { html += '<th style="width:30px"><input type="checkbox" onchange="toggleAllChecks(this)"></th>'; }
+        html += '<th>Unidad</th><th>Propietario</th><th>Tipo</th><th>Periodo</th><th>Monto</th><th>Vencimiento</th><th>Acción</th></tr></thead><tbody>';
+        data.forEach(function(d) {
+            var tipoLabel = d.ConceptoLabel || (d.ConceptoTipo === 'expensa' ? 'Expensa' : (d.ConceptoTipo === 'cargo_extra' ? 'Cargo Extra' : (d.ConceptoTipo === 'servicio' ? 'Servicio' : d.ConceptoTipo)));
+            var acciones = (isAdmin && d.EstadoPago === 'pendiente') ? '<button class="btn-sm btn-pagar-deuda" style="background:#16a34a;color:white;border:none;cursor:pointer" data-id="'+d.Id+'" data-tipo="'+d.ConceptoTipo+'" data-unidad="'+d.UnidadId+'" data-monto="'+d.Monto+'" data-periodo="'+(d.Periodo||'')+'" data-unidad-nombre="'+(d.NombreUnidad||'#'+d.UnidadId)+'" data-concepto-label="'+tipoLabel+'" data-propietario="'+(d.Propietario||'')+'" data-inquilino="'+(d.Inquilino||'-')+'"> Pagar</button>' : '';
+            html += '<tr>';
+            if (mostrarCheckboxes) { html += '<td><input type="checkbox" class="deuda-check" data-id="'+d.Id+'" data-tipo="'+d.ConceptoTipo+'" data-unidad="'+d.UnidadId+'" data-monto="'+d.Monto+'" data-periodo="'+(d.Periodo||'')+'" data-unidad-nombre="'+(d.NombreUnidad||'#'+d.UnidadId)+'" data-concepto-label="'+tipoLabel+'" data-propietario="'+(d.Propietario||'')+'" data-inquilino="'+(d.Inquilino||'-')+'"></td>'; }
+            html += '<td>'+(d.NombreUnidad||'#'+d.UnidadId)+'</td><td>'+(d.Propietario||'')+'</td><td>'+tipoLabel+'</td><td>'+(d.Periodo||'')+'</td><td style="color:#dc2626;font-weight:600">'+formatCurrency(d.Monto)+'</td><td>'+formatDate(d.FechaVencimiento)+'</td><td class="actions">'+acciones+'</td></tr>';
+        });
+        html += '</tbody></table>';
+        $cont.html(html);
+    } catch (err) {
+        $('#deudas-pendientes-content').html('<p class="text-muted">Error al cargar deudas: '+err.message+'</p>');
+    }
+}
+
+function toggleAllChecks(source) {
+    var isCheckbox = $(source).is(':checkbox');
+    var checked = isCheckbox ? $(source).prop('checked') : true;
+    $('#deudas-table .deuda-check').each(function() {
+        $(this).prop('checked', checked);
+    });
+    if (!isCheckbox) {
+        $('#deudas-table thead input[type="checkbox"]').prop('checked', checked);
+    }
+}
+
+function pagarSeleccionados() {
+    if (!isAdmin) return;
+    var selected = [];
+    $('#deudas-table .deuda-check:checked').each(function() {
+        var $cb = $(this);
+        var tipo = $cb.data('tipo');
+        selected.push({
+            unidad_id: parseInt($cb.data('unidad')),
+            concepto_tipo: tipo === 'servicio' ? 'servicios_basicos' : tipo,
+            detalle_id: parseInt($cb.data('id')),
+            monto: parseFloat($cb.data('monto')),
+            nombre_unidad: $cb.data('unidad-nombre') || '#' + $cb.data('unidad'),
+            concepto_label: $cb.data('concepto-label') || tipo,
+            periodo: $cb.data('periodo') || '',
+            propietario: $cb.data('propietario') || '',
+            inquilino: $cb.data('inquilino') || ''
+        });
+    });
+    if (!selected.length) { showToast('Seleccione al menos una deuda', 'warning'); return; }
+    comboDeudasData = selected;
+    abrirModalPagoCombo();
+}
+
+// ==========================================
+// NUEVO PAGO MANUAL
+// ==========================================
+
+function showNuevoPagoModal() {
+    if (!isAdmin) return;
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    $('#pago-unidad').empty().append('<option value="">Cargando unidades...</option>');
+    $('#pago-concepto-detalle').empty().append('<option value="">Seleccionar detalle pendiente...</option>');
+    $('#pago-monto').val('');
+    $('#pago-metodo').val('transferencia');
+    $('#pago-fecha').val(todayLocal());
+    $('#pago-result').addClass('hidden');
+    // Reset pagado-por
+    $('#pago-pagado-tipo').html('<option value="">--</option><option value="propietario">Propietario</option><option value="otro">Otro</option>').data('propietario-nombre', '').data('inquilino-nombre', '');
+    $('#pago-pagado-nombre').val('').prop('disabled', true);
+    $('#modal-nuevo-pago').removeClass('hidden');
+
+    // Cargar unidades
+    api.getUnidades({ edificio_id: currentEdificioId }).then(function(us) {
+        allUnidades = us;
+        var html = '<option value="">Seleccionar unidad...</option>';
+        us.forEach(function(u) {
+            html += '<option value="'+u.Id+'">'+(u.NombreUnidad || '#'+u.Id)+' - '+u.Tipo+' ('+(u.PropietarioNombre||'')+')</option>';
+        });
+        $('#pago-unidad').html(html);
+    }).catch(function() {
+        $('#pago-unidad').html('<option value="">Error al cargar unidades</option>');
+    });
+}
+
+// ==========================================
+// PAGO RÁPIDO DESDE DEUDA
+// ==========================================
+
+function abrirModalPagoRapido(data) {
+    $('#pr-unidad-id').val(data.unidad);
+    var tipoMapped = data.tipo === 'servicio' ? 'servicios_basicos' : data.tipo;
+    $('#pr-concepto-tipo').val(tipoMapped);
+    $('#pr-unidad-nombre').text(data.unidadNombre || 'Unidad #' + data.unidad);
+    $('#pr-concepto-label').text(data.conceptoLabel || data.tipo);
+    $('#pr-periodo').text(data.periodo || '—');
+    var montoVal = parseFloat(data.monto) || 0;
+    $('#pr-monto').val(montoVal).removeData('orig-monto');
+    $('#pr-metodo').val('transferencia');
+    $('#pr-fecha').val(todayLocal());
+    $('#pr-result').addClass('hidden');
+    $('#pr-concepto-detalle-id-detalle').val(data.id);
+    $('#pr-saldo-box').hide();
+    $('#modal-pago-rapido').removeClass('hidden');
+    $('#pr-monto').focus();
+
+    // Dynamic pagado-por for single unit
+    var prProp = data.propietario || '';
+    var prInq = data.inquilino || '';
+    var prTipoOpts = '<option value="">--</option><option value="propietario">Propietario</option>';
+    if (prInq && prInq !== '-' && prInq !== prProp) prTipoOpts += '<option value="inquilino">Inquilino</option>';
+    prTipoOpts += '<option value="otro">Otro</option>';
+    $('#pr-pagado-tipo').html(prTipoOpts).data('propietario-nombre', prProp).data('inquilino-nombre', prInq);
+    $('#pr-pagado-nombre').val('').prop('disabled', true);
+
+    // Check combo
+    checkComboDisponible('pr', data.unidad);
+    // Load saldo a favor
+    if (currentEdificioId && data.unidad) {
+        api.pagos.saldos({ edificio_id: currentEdificioId, unidad_id: data.unidad }).then(function(arr) {
+            var s = arr && arr.length ? arr[0] : null;
+            if (s && s.saldo && parseFloat(s.saldo) > 0) {
+                var sf = parseFloat(s.saldo);
+                $('#pr-saldo-monto').text(formatCurrency(sf));
+                $('#pr-saldo-box').show();
+                $('#pr-saldo-check').prop('checked', true).off('change').on('change', function() {
+                    if ($(this).is(':checked')) {
+                        $('#pr-monto').val(Math.max(0.01, montoVal - sf).toFixed(2));
+                    } else {
+                        $('#pr-monto').val(montoVal.toFixed(2));
+                    }
+                });
+                $('#pr-monto').val(Math.max(0.01, montoVal - sf).toFixed(2));
+            }
+        }).catch(function() {});
+    }
+}
+
+$('#content-area').on('click', '.btn-pagar-deuda', function() {
+    if (!isAdmin) return;
+    abrirModalPagoRapido($(this).data());
+});
+
+$('#form-pago-rapido').on('submit', async function(e) {
+    e.preventDefault();
+    var unidadId = parseInt($('#pr-unidad-id').val());
+    var conceptoTipo = $('#pr-concepto-tipo').val();
+    var monto = parseFloat($('#pr-monto').val());
+    var metodo = $('#pr-metodo').val();
+    var fecha = $('#pr-fecha').val();
+    var deudaId = parseInt($('#pr-concepto-detalle-id-detalle').val());
+
+    if (!monto || monto <= 0) { showToast('Ingrese un monto válido', 'warning'); return; }
+
+    var conceptoDetalleId = null;
+    if (conceptoTipo === 'expensa') {
+        conceptoDetalleId = deudaId;
+    } else if (conceptoTipo === 'cargo_extra' || conceptoTipo === 'servicios_basicos') {
+        // Para cargo_extra y servicio, el detalle_id es el propio id de la deuda
+        conceptoDetalleId = deudaId;
+    }
+
+    var pagadoTipo = $('#pr-pagado-tipo').val() || null;
+    var pagadoNombre = $('#pr-pagado-nombre').val().trim() || null;
+    var incluirCombo = $('#pr-incluir-combo').is(':checked');
+    var aplicarSaldo = $('#pr-saldo-check').is(':checked') && $('#pr-saldo-box').is(':visible');
+    var saldoFavorVal = 0;
+    if (aplicarSaldo) {
+        var sfText = $('#pr-saldo-monto').text().replace(/[^0-9.,]/g, '').replace(',', '');
+        saldoFavorVal = parseFloat(sfText) || 0;
+    }
+    var payload = {
+        unidad_id: unidadId,
+        concepto_tipo: conceptoTipo,
+        concepto_detalle_id: conceptoDetalleId,
+        monto_pagado: monto,
+        metodo_pago: metodo,
+        fecha_pago: fecha,
+        pagado_por_tipo: pagadoTipo,
+        pagado_por_nombre: pagadoNombre,
+        incluir_combo: incluirCombo,
+        saldo_favor_aplicado: saldoFavorVal
+    };
+
+    var $btn = $(this).find('button[type="submit"]');
+    $btn.prop('disabled', true).text('Pagando...');
+    var $result = $('#pr-result');
+    $result.removeClass('hidden').html('<div class="loading"> Registrando pago...</div>');
+
+    try {
+        var res = await api.pagos.crear(payload);
+        $result.html('<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:1rem;color:#16a34a">✅ Pago registrado exitosamente<br>Recibo: '+(res.numero_correlativo||'')+'<br><button class="btn-sm" style="background:#2563eb;color:white;border:none;cursor:pointer;margin-top:0.5rem" onclick="api.pagos.descargarRecibo('+res.recibo_id+')">📄 Ver Recibo PDF</button></div>');
+        showToast('Pago registrado exitosamente', 'success');
+        cargarPagos();
+        cargarResumen();
+        cargarDeudasPendientes();
+        setTimeout(function() { closeModal('modal-pago-rapido'); }, 2000);
+    } catch (err) {
+        $result.html('<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1rem;color:#dc2626">❌ '+err.message+'</div>');
+    } finally {
+        $btn.prop('disabled', false).text('Pagar');
+    }
+});
+
+$('#pr-pagado-tipo').on('change', function() {
+    var val = $(this).val();
+    var $input = $('#pr-pagado-nombre');
+    if (val === 'propietario') {
+        $input.val($(this).data('propietario-nombre')).prop('disabled', true).css('background', '#f1f5f9');
+    } else if (val === 'inquilino') {
+        $input.val($(this).data('inquilino-nombre')).prop('disabled', true).css('background', '#f1f5f9');
+    } else if (val === 'otro') {
+        $input.val('').prop('disabled', false).css('background', 'white');
+    } else {
+        $input.val('').prop('disabled', true).css('background', '#f1f5f9');
+    }
+});
+
+$('#pago-unidad').on('change', function() {
+    cargarDetallesPendientes();
+    $('#pago-incluir-combo').prop('checked', false);
+    checkComboDisponible('pago', parseInt($(this).val()));
+    // Update pagado-por options based on selected unit
+    var uid = parseInt($(this).val());
+    var unit = null;
+    if (allUnidades && allUnidades.length) {
+        for (var i = 0; i < allUnidades.length; i++) {
+            if (allUnidades[i].Id === uid) { unit = allUnidades[i]; break; }
+        }
+    }
+    var ppProp = (unit && unit.PropietarioNombre) || '';
+    var ppOpts = '<option value="">--</option><option value="propietario">Propietario</option>';
+    ppOpts += '<option value="otro">Otro</option>';
+    $('#pago-pagado-tipo').html(ppOpts).data('propietario-nombre', ppProp).data('inquilino-nombre', '');
+    $('#pago-pagado-nombre').val('').prop('disabled', true);
+});
+
+$('#pago-pagado-tipo').on('change', function() {
+    var val = $(this).val();
+    var $input = $('#pago-pagado-nombre');
+    if (val === 'propietario') {
+        $input.val($(this).data('propietario-nombre')).prop('disabled', true).css('background', '#f1f5f9');
+    } else if (val === 'inquilino') {
+        $input.val($(this).data('inquilino-nombre')).prop('disabled', true).css('background', '#f1f5f9');
+    } else if (val === 'otro') {
+        $input.val('').prop('disabled', false).css('background', 'white');
+    } else {
+        $input.val('').prop('disabled', true).css('background', '#f1f5f9');
+    }
+});
+
+$('#pago-concepto-tipo').on('change', function() {
+    cargarDetallesPendientes();
+});
+
+// Combo checkbox toggles
+$('#pago-incluir-combo').on('change', function() {
+    toggleComboDetalles('pago', 'pago');
+});
+$('#pr-incluir-combo').on('change', function() {
+    toggleComboDetalles('pr', 'pr');
+});
+
+async function checkComboDisponible(prefix, unidadId) {
+    var $group = $('#' + prefix + '-combo-group');
+    var $det = $('#' + prefix + '-combo-detalles');
+    var $chk = $('#' + prefix + '-incluir-combo');
+    if (!unidadId) { $group.hide(); $det.hide(); $chk.prop('checked', false); return; }
+    try {
+        var info = await api.getComboDeudas(unidadId);
+        if (info && info.combo_id && info.combo_units && info.combo_units.length > 0) {
+            $group.data('combo', info).show();
+            $chk.prop('checked', false);
+            $det.hide();
+        } else {
+            $group.hide();
+            $chk.prop('checked', false);
+            $det.hide();
+        }
+    } catch (err) {
+        $group.hide();
+        $chk.prop('checked', false);
+        $det.hide();
+    }
+}
+
+function toggleComboDetalles(prefix, montoPrefix) {
+    var $det = $('#' + prefix + '-combo-detalles');
+    var $chk = $('#' + prefix + '-incluir-combo');
+    var $group = $('#' + prefix + '-combo-group');
+    var $monto = $('#' + montoPrefix + '-monto');
+    var info = $group.data('combo');
+    if (!$chk.is(':checked') || !info) {
+        $det.hide();
+        // Restore original monto from data attribute
+        var orig = $monto.data('orig-monto');
+        if (orig !== undefined) $monto.val(orig);
+        return;
+    }
+    // Show combo debts table
+    var html = '<table style="width:100%;font-size:0.8rem;border-collapse:collapse">' +
+        '<tr style="background:#e0f2fe;font-weight:600"><td style="padding:0.3rem">Unidad</td><td style="padding:0.3rem">Concepto</td><td style="padding:0.3rem;text-align:right">Monto</td></tr>';
+    info.combo_units.forEach(function(d) {
+        html += '<tr><td style="padding:0.25rem 0.3rem;border-bottom:1px solid #e2e8f0">' + d.unidad_nombre + '</td>' +
+            '<td style="padding:0.25rem 0.3rem;border-bottom:1px solid #e2e8f0">' + d.concepto + ' (' + d.periodo + ')</td>' +
+            '<td style="padding:0.25rem 0.3rem;border-bottom:1px solid #e2e8f0;text-align:right">' + formatCurrency(d.monto) + '</td></tr>';
+    });
+    html += '<tr style="font-weight:700;background:#f0f9ff"><td style="padding:0.3rem" colspan="2">Total combo</td><td style="padding:0.3rem;text-align:right">' + formatCurrency(info.total_deuda) + '</td></tr>';
+    html += '</table>';
+    $det.html(html).show();
+    // Update monto: original + combo total
+    var currentMonto = parseFloat($monto.val()) || 0;
+    if ($monto.data('orig-monto') === undefined) {
+        $monto.data('orig-monto', currentMonto.toFixed(2));
+    }
+    var origMonto = parseFloat($monto.data('orig-monto')) || 0;
+    $monto.val((origMonto + info.total_deuda).toFixed(2));
+}
+
+async function cargarDetallesPendientes() {
+    var unidadId = parseInt($('#pago-unidad').val());
+    var concepto = $('#pago-concepto-tipo').val();
+    if (!unidadId || !currentEdificioId) {
+        $('#pago-concepto-detalle').html('<option value="">Seleccionar detalle pendiente...</option>');
+        return;
+    }
+    try {
+        var opts = '<option value="">Sin detalle (monto manual)</option>';
+        var found = false;
+        if (concepto === 'expensa') {
+            var periodos = await api.expensas.getPeriodos({ edificio_id: currentEdificioId });
+            console.log('[Pagos] Periodos:', periodos);
+            for (var i = 0; i < periodos.length; i++) {
+                var ep = periodos[i];
+                var det = await api.expensas.getDetallePeriodo(ep.Id);
+                console.log('[Pagos] Detalle periodo', ep.Id, det);
+                if (det && det.detalles) {
+                    det.detalles.forEach(function(d) {
+                        if (d.UnidadId === unidadId && d.EstadoPago === 'pendiente') {
+                            found = true;
+                            opts += '<option value="pendiente-'+d.Id+'" data-monto="'+d.MontoCargado+'" data-concepto="'+ep.ConfigNombre+'" data-periodo="'+ep.Periodo+'">'+ep.ConfigNombre+' - '+ep.Periodo+' - '+formatCurrency(d.MontoCargado)+'</option>';
+                        }
+                    });
+                }
+            }
+        } else if (concepto === 'cargo_extra') {
+            var cargos = await api.expensas.getExtraordinarios({ edificio_id: currentEdificioId });
+            console.log('[Pagos] Cargos extra:', cargos);
+            cargos.forEach(function(c) {
+                if (c.unidades) {
+                    c.unidades.forEach(function(u) {
+                        if (u.UnidadId === unidadId && u.EstadoPago === 'pendiente') {
+                            found = true;
+                            opts += '<option value="cargo-'+c.Id+'" data-monto="'+c.Monto+'" data-concepto="'+c.Concepto+'" data-periodo="'+c.PeriodoAplicacion+'">'+c.Concepto+' - '+c.PeriodoAplicacion+' - '+formatCurrency(c.Monto)+'</option>';
+                        }
+                    });
+                }
+            });
+        } else if (concepto === 'servicios_basicos') {
+            // Cargar deudas de servicios pendientes
+            var pendientes = await api.pagos.pendientes({ edificio_id: currentEdificioId, estado: 'pendiente' });
+            console.log('[Pagos] Servicios pendientes:', pendientes);
+            pendientes.forEach(function(d) {
+                if (d.ConceptoTipo === 'servicio' && d.UnidadId === unidadId && d.EstadoPago === 'pendiente') {
+                    found = true;
+                    opts += '<option value="cargo-'+d.Id+'" data-monto="'+d.Monto+'" data-concepto="Servicio" data-periodo="'+d.Periodo+'">Servicio - '+d.Periodo+' - '+formatCurrency(d.Monto)+'</option>';
+                }
+            });
+        }
+        if (!found && concepto === 'expensa') {
+            opts += '<option value="" disabled style="color:#999">-- No hay expensas pendientes --</option>';
+        } else if (!found && concepto === 'cargo_extra') {
+            opts += '<option value="" disabled style="color:#999">-- No hay cargos pendientes --</option>';
+        } else if (!found && concepto === 'servicios_basicos') {
+            opts += '<option value="" disabled style="color:#999">-- No hay servicios pendientes --</option>';
+        }
+        $('#pago-concepto-detalle').html(opts);
+    } catch (err) {
+        console.error('[Pagos] Error cargando detalles:', err);
+        $('#pago-concepto-detalle').html('<option value="">Error al cargar detalles</option>');
+    }
+}
+
+// When a detalle is selected, auto-fill the monto
+$('#pago-concepto-detalle').on('change', function() {
+    var opt = $(this).find('option:selected');
+    var monto = opt.data('monto');
+    if (monto) {
+        $('#pago-monto').val(monto);
+    }
+});
+
+$('#form-nuevo-pago').on('submit', async function(e) {
+    e.preventDefault();
+    var unidadId = parseInt($('#pago-unidad').val());
+    var conceptoTipo = $('#pago-concepto-tipo').val();
+    var conceptoDetalleRaw = $('#pago-concepto-detalle').val();
+    var monto = parseFloat($('#pago-monto').val());
+    var metodo = $('#pago-metodo').val();
+    var fecha = $('#pago-fecha').val();
+
+    if (!unidadId) { showToast('Seleccione una unidad', 'warning'); return; }
+    if (!monto || monto <= 0) { showToast('Ingrese un monto válido', 'warning'); return; }
+
+    var conceptoDetalleId = null;
+    if (conceptoDetalleRaw) {
+        var parts = conceptoDetalleRaw.split('-');
+        if (parts[0] === 'pendiente') conceptoDetalleId = parseInt(parts[1]);
+        else if (parts[0] === 'cargo') conceptoDetalleId = parseInt(parts[1]);
+    }
+
+    var pagadoTipo = $('#pago-pagado-tipo').val() || null;
+    var pagadoNombre = $('#pago-pagado-nombre').val().trim() || null;
+    var incluirCombo = $('#pago-incluir-combo').is(':checked');
+    var data = {
+        unidad_id: unidadId,
+        concepto_tipo: conceptoTipo,
+        concepto_detalle_id: conceptoDetalleId,
+        monto_pagado: monto,
+        metodo_pago: metodo,
+        fecha_pago: fecha,
+        pagado_por_tipo: pagadoTipo,
+        pagado_por_nombre: pagadoNombre,
+        incluir_combo: incluirCombo
+    };
+
+    var $btn = $(this).find('button[type="submit"]');
+    $btn.prop('disabled', true).text('Registrando...');
+    var $result = $('#pago-result');
+    $result.removeClass('hidden').html('<div class="loading"> Registrando pago...</div>');
+
+    try {
+        var res = await api.pagos.crear(data);
+        $result.html('<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:1rem;color:#16a34a">✅ Pago registrado exitosamente<br>Recibo: '+(res.numero_correlativo||'')+'<br><button class="btn-sm" style="background:#2563eb;color:white;border:none;cursor:pointer;margin-top:0.5rem" onclick="api.pagos.descargarRecibo('+res.recibo_id+')">📄 Ver Recibo PDF</button></div>');
+        showToast('Pago registrado exitosamente', 'success');
+        cargarPagos();
+        cargarResumen();
+        cargarDeudasPendientes();
+        setTimeout(function() { closeModal('modal-nuevo-pago'); }, 2000);
+    } catch (err) {
+        $result.html('<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1rem;color:#dc2626">❌ '+err.message+'</div>');
+    } finally {
+        $btn.prop('disabled', false).text('Registrar Pago');
+    }
+});
+
+// ==========================================
+// VER RECIBO
+// ==========================================
+
+function showPagarModal(pagoId) {
+    // Just download the recibo - look up recibo from list or use API
+    // For now, prompt for recibo_id
+    showToast('Función en desarrollo - use el botón Recibo en la tabla', 'info');
+}
+
+// ==========================================
+// WHATSAPP NOTIFICACIÓN
+// ==========================================
+
+$('#content-area').off('click', '.btn-whatsapp-pago').on('click', '.btn-whatsapp-pago', async function() {
+    var $btn = $(this);
+    var unidadId = $btn.data('unidad');
+    var monto = parseFloat($btn.data('monto'));
+    var reciboId = $btn.data('recibo-id');
+
+    $btn.prop('disabled', true).text('...');
+    try {
+        var data = await api.notificaciones.datosMensaje(unidadId);
+        var telefono = data.contacto;
+        if (!telefono) { showToast('No hay numero de contacto para esta unidad', 'warning'); $btn.prop('disabled', false).text('💬'); return; }
+
+        var numero = telefono.replace(/\D/g, '');
+        if (numero.length < 7) { showToast('Numero de contacto invalido', 'warning'); $btn.prop('disabled', false).text('💬'); return; }
+
+        var edificio = data.edificio || '';
+        var nombreContacto = data.nombre_contacto || '';
+        var unidadLabel = data.unidad_label || '';
+
+        var montoFmt = 'Bs ' + Number(monto).toLocaleString('es-BO', {minimumFractionDigits:2,maximumFractionDigits:2});
+        var msg = '\u{1F9FE} *RECIBO DE PAGO* \u{1F9FE}\n' +
+            '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n' +
+            '\u{1F3E2} *' + edificio + '*\n' +
+            '\u{1F6AA} Unidad: ' + unidadLabel + '\n' +
+            '\u{1F464} Propietario: ' + nombreContacto + '\n';
+
+        // Try to load recibo detail
+        if (reciboId) {
+            try {
+                var det = await api.pagos.reciboDetalle(reciboId);
+                var items = det.detalle && det.detalle.items ? det.detalle.items : (Array.isArray(det.detalle) ? det.detalle : []);
+                if (items && items.length) {
+                    msg += '\u{1F4CB} *Detalle:*\n';
+                    items.forEach(function(it) {
+                        var itMonto = it.monto || 0;
+                        var itMontoFmt = typeof itMonto === 'number' ? 'Bs ' + itMonto.toLocaleString('es-BO', {minimumFractionDigits:2}) : itMonto;
+                        msg += '\u2022 ' + (it.concepto || '') + (it.periodo ? ' (' + it.periodo + ')' : '') + ': ' + itMontoFmt + '\n';
+                    });
+                }
+            } catch(e) {}
+        }
+
+        msg += '\u{1F4B0} *Total: ' + montoFmt + '*\n' +
+            '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n' +
+            '\u{1F517} Puede descargar el recibo desde el sistema.\n' +
+            '\u2728 *Administraci\u00f3n ' + edificio + '*';
+
+        var url = 'https://api.whatsapp.com/send/?phone=591' + numero + '&text=' + encodeURIComponent(msg) + '&type=phone_number&app_absent=0';
+        window.open(url, '_blank');
+        showToast('WhatsApp abierto en una nueva ventana', 'success');
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    } finally {
+        $btn.prop('disabled', false).text('💬');
+    }
+});
+
+// ==========================================
+// EXPORTAR REPORTES
+// ==========================================
+
+async function exportarReporte(tipo) {
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    try {
+        var res = await api.reportes.exportar({
+            tipo: tipo,
+            edificio_id: currentEdificioId,
+            periodo: $('#filtro-periodo').val().trim() || null
+        });
+        if (res.success && res.ruta) {
+            var a = document.createElement('a');
+            a.href = '/' + res.ruta.replace(/\\/g,'/');
+            a.download = res.filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+            showToast('Reporte descargado: '+res.filename, 'success');
+        }
+    } catch (err) {
+        showToast('Error al exportar: '+err.message, 'error');
+    }
+}
+
+// ==========================================
+// REPORTE GENERAL DE RECIBOS
+// ==========================================
+
+function abrirReporteRecibos() {
+    closeModal('modal-pago-rapido');
+    closeModal('modal-pago-combo');
+    closeModal('modal-nuevo-pago');
+    $('#rr-periodo').val('');
+    $('#rr-content').html('<p class="text-muted" style="text-align:center;padding:2rem">Haga clic en Buscar para ver el reporte</p>');
+    $('#rr-edificio-nombre').text('');
+    $('#modal-reporte-recibos').removeClass('hidden');
+}
+
+async function cargarReporteRecibos() {
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    var periodo = $('#rr-periodo').val().trim() || null;
+    $('#rr-loading').removeClass('hidden');
+    $('#rr-content').html('');
+    try {
+        var res = await api.pagos.reporteRecibos(cleanParams({ edificio_id: currentEdificioId, periodo: periodo }));
+        $('#rr-loading').addClass('hidden');
+        $('#rr-edificio-nombre').text(res.edificio_nombre || '');
+        var recibos = res.recibos || [];
+        if (!recibos.length) {
+            $('#rr-content').html('<p class="text-muted" style="text-align:center;padding:2rem">No hay recibos registrados para este periodo.</p>');
+            return;
+        }
+        var html = '<table class="data-table" style="font-size:0.8rem">' +
+            '<thead><tr>' +
+            '<th>N° Recibo</th>' +
+            '<th>Concepto</th>' +
+            '<th>Periodo</th>' +
+            '<th>Fecha Pago</th>' +
+            '<th>Unidad</th>' +
+            '<th style="text-align:right">Monto</th>' +
+            '</tr></thead><tbody>';
+        var granTotal = 0;
+        recibos.forEach(function(rec) {
+            var first = true;
+            var subTotal = rec.monto_total || 0;
+            granTotal += subTotal;
+            var conceptos = rec.conceptos && rec.conceptos.length ? rec.conceptos : [{ concepto: 'Ver detalle', periodo: '', monto: '' }];
+            var pagos = rec.pagos || [];
+            if (pagos.length) {
+                pagos.forEach(function(p) {
+                    var concatConceptos = '';
+                    if (first && conceptos.length) {
+                        concatConceptos = conceptos.map(function(c) { return c.concepto || ''; }).join(', ');
+                    }
+                    html += '<tr>' +
+                        (first ? '<td rowspan="' + pagos.length + '" style="font-weight:600;vertical-align:top">' + rec.numero_correlativo + '</td>' : '') +
+                        '<td>' + (first ? (concatConceptos || p.concepto_tipo) : p.concepto_tipo) + '</td>' +
+                        '<td>' + (first ? (conceptos[0] ? (conceptos[0].periodo || '') : '') : '') + '</td>' +
+                        '<td>' + (p.fecha_pago ? formatDate(p.fecha_pago) : '') + '</td>' +
+                        '<td>' + (p.unidad_nombre || '#' + p.unidad_id) + '</td>' +
+                        '<td style="text-align:right">' + formatCurrency(p.monto) + '</td>' +
+                        '</tr>';
+                    first = false;
+                });
+            } else {
+                // fallback: mostrar conceptos del detalle directo
+                conceptos.forEach(function(c, idx) {
+                    html += '<tr>' +
+                        (idx === 0 ? '<td rowspan="' + conceptos.length + '" style="font-weight:600;vertical-align:top">' + rec.numero_correlativo + '</td>' : '') +
+                        '<td>' + (c.concepto || '') + '</td>' +
+                        '<td>' + (c.periodo || '') + '</td>' +
+                        '<td>' + (rec.fecha_emision ? formatDate(rec.fecha_emision) : '') + '</td>' +
+                        '<td>—</td>' +
+                        '<td style="text-align:right">' + (c.monto ? (typeof c.monto === 'string' ? c.monto : formatCurrency(c.monto)) : '') + '</td>' +
+                        '</tr>';
+                });
+            }
+            // Subtotal row
+            html += '<tr style="background:#f0f9ff;font-weight:600">' +
+                '<td colspan="5" style="text-align:right;border-top:1px solid #93c5fd">Subtotal Recibo ' + rec.numero_correlativo + '</td>' +
+                '<td style="text-align:right;border-top:1px solid #93c5fd">' + formatCurrency(subTotal) + '</td>' +
+                '</tr>';
+        });
+        // Grand total
+        html += '<tr style="background:#1e293b;color:white;font-weight:700;font-size:0.9rem">' +
+            '<td colspan="5" style="text-align:right">TOTAL CONSOLIDADO</td>' +
+            '<td style="text-align:right">' + formatCurrency(granTotal) + '</td>' +
+            '</tr>';
+        html += '</tbody></table>';
+        $('#rr-content').html(html);
+    } catch (err) {
+        $('#rr-loading').addClass('hidden');
+        $('#rr-content').html('<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:1rem;color:#dc2626">❌ ' + err.message + '</div>');
+    }
+}
+
+async function exportarReporteRecibosPDF() {
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    var periodo = $('#rr-periodo').val().trim() || null;
+    try {
+        var res = await api.pagos.reporteRecibos(cleanParams({ edificio_id: currentEdificioId, periodo: periodo, formato: 'pdf' }));
+        if (res.success && res.ruta) {
+            var a = document.createElement('a');
+            a.href = '/' + res.ruta.replace(/\\/g, '/');
+            a.download = res.filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+            showToast('Reporte PDF descargado: ' + res.filename, 'success');
+        } else {
+            showToast('No hay datos para exportar', 'warning');
+        }
+    } catch (err) {
+        showToast('Error al exportar PDF: ' + err.message, 'error');
+    }
+}
+
+// ==========================================
+// EXPORTAR DEUDAS PENDIENTES
+// ==========================================
+
+function abrirExportarPendientes() {
+    $('#ep-tipo').val('');
+    $('#ep-result').addClass('hidden').html('');
+    $('#modal-exportar-pendientes').removeClass('hidden');
+}
+
+async function exportarPendientes(formato) {
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    var tipo = $('#ep-tipo').val() || null;
+    var $btn = $('#modal-exportar-pendientes').find('button:focus');
+    var $result = $('#ep-result');
+    $result.removeClass('hidden').html('<div class="loading">Generando reporte...</div>');
+    try {
+        var res = await api.pagos.reportePendientes(cleanParams({
+            edificio_id: currentEdificioId,
+            formato: formato,
+            tipo: tipo
+        }));
+        if (res.success && res.ruta) {
+            var a = document.createElement('a');
+            a.href = '/' + res.ruta.replace(/\\/g, '/');
+            a.download = res.filename;
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+            $result.html('<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:0.75rem;color:#16a34a">✅ Reporte descargado: ' + res.filename + '<br><small>' + res.registros + ' registros - Total: ' + formatCurrency(res.total_pendiente) + '</small></div>');
+            showToast('Reporte de pendientes descargado', 'success');
+        } else if (res.pendientes) {
+            // JSON mode - show inline
+            var html = '<p><strong>' + res.pendientes.length + ' deudas pendientes</strong> - Total: ' + formatCurrency(res.total_pendiente) + '</p>' +
+                '<table class="data-table" style="font-size:0.75rem"><thead><tr>' +
+                '<th>Unidad</th><th>Propietario</th><th>Concepto</th><th>Periodo</th><th style="text-align:right">Monto</th></tr></thead><tbody>';
+            res.pendientes.forEach(function(d) {
+                html += '<tr><td>' + (d.NombreUnidad || '#' + d.UnidadId) + '</td>' +
+                    '<td>' + (d.Propietario || '') + '</td>' +
+                    '<td>' + (d.ConceptoLabel || d.ConceptoTipo) + '</td>' +
+                    '<td>' + (d.Periodo || '') + '</td>' +
+                    '<td style="text-align:right">' + formatCurrency(d.Monto) + '</td></tr>';
+            });
+            html += '<tr style="background:#1e293b;color:white;font-weight:700"><td colspan="4" style="text-align:right">TOTAL</td><td style="text-align:right">' + formatCurrency(res.total_pendiente) + '</td></tr>';
+            html += '</tbody></table>';
+            $result.html(html);
+        } else {
+            $result.html('<div style="color:#d97706">No se encontraron deudas pendientes para los filtros seleccionados.</div>');
+        }
+    } catch (err) {
+        $result.html('<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:0.75rem;color:#dc2626">❌ ' + err.message + '</div>');
+    }
+}
+
+</script>

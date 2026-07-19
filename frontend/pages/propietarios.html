@@ -1,0 +1,340 @@
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h2>Propietarios</h2>
+        <button id="btn-nuevo-propietario" class="btn-primary" style="width:auto;padding:0.5rem 1.25rem;font-size:0.875rem;">+ Nuevo Propietario</button>
+    </div>
+
+    <div class="filter-bar">
+        <div class="form-group">
+            <label>Buscar</label>
+            <input type="text" id="filtro-search" placeholder="Nombre, CI/NIT, teléfono..." style="min-width:220px;">
+        </div>
+        <div class="form-group">
+            <label>&nbsp;</label>
+            <button id="btn-search" class="btn-primary" style="width:auto;padding:0.5rem 1rem;">Buscar</button>
+        </div>
+    </div>
+
+    <div class="card-body" style="max-height:480px;overflow-y:auto;padding:0.5rem 1.25rem;">
+        <div style="overflow-x:auto;">
+            <table class="data-table" id="tabla-propietarios" style="font-size:0.8rem;">
+                <thead>
+                    <tr>
+                        <th>Nombre Completo</th>
+                        <th>CI / NIT</th>
+                        <th>Contacto</th>
+                        <th>Email</th>
+                        <th>Edificio</th>
+                        <th>Usuario Sistema</th>
+                        <th>Unidades</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="propietarios-body">
+                    <tr><td colspan="6" class="empty">Cargando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Unidades Panel -->
+    <div id="panel-unidades" class="hidden" style="margin-top:1rem;border-top:2px solid #e2e8f0;padding-top:1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+            <h3 id="panel-unidades-title" style="margin:0;">Unidades del Propietario</h3>
+            <button id="btn-cerrar-panel-unidades" class="btn-cancel" style="width:auto;padding:0.35rem 0.75rem;font-size:0.8rem;">Cerrar</button>
+        </div>
+        <div id="panel-unidades-loading" class="loading" style="text-align:center;padding:1rem;">Cargando unidades...</div>
+        <div id="panel-unidades-content"></div>
+    </div>
+</div>
+
+<!-- Modal Crear/Editar Propietario -->
+<div id="modal-propietario" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-propietario-title">Nuevo Propietario</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="form-propietario">
+            <input type="hidden" id="propietario-edit-id">
+            <div class="form-group">
+                <label>Nombre Completo *</label>
+                <input type="text" id="propietario-nombre" required minlength="2" maxlength="200" placeholder="Nombre completo" oninput="clearFieldError('propietario-nombre')">
+            </div>
+            <div class="form-group">
+                <label>CI / NIT</label>
+                <input type="text" id="propietario-cinit" minlength="4" maxlength="20" pattern="[\d\-]+" title="Solo números y guiones (4-20 caracteres)" placeholder="Cédula de identidad o NIT" oninput="clearFieldError('propietario-cinit')">
+            </div>
+            <div class="form-group">
+                <label>Contacto</label>
+                <input type="text" id="propietario-contacto" minlength="7" maxlength="20" pattern="[\d+\-\s]+" title="Solo números, +, - y espacios (7-20 caracteres)" placeholder="Teléfono / Celular" oninput="clearFieldError('propietario-contacto')">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="propietario-email" maxlength="255" placeholder="correo@ejemplo.com" oninput="clearFieldError('propietario-email')">
+            </div>
+            <div class="form-group">
+                <label>Edificio</label>
+                <select id="propietario-edificio">
+                    <option value="">Seleccionar edificio...</option>
+                </select>
+            </div>
+            <input type="hidden" id="propietario-usuario-id">
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-cancel-propietario">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btn-save-propietario">Guardar</button>
+            </div>
+            <div id="form-propietario-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+$(function() {
+    const user = auth.getCurrentUser();
+    const esAdmin = user && (user.rol === 'master' || user.rol === 'administrador');
+
+    if (!esAdmin) $('#btn-nuevo-propietario').hide();
+
+    function generarUsuario(nombre, ciNit) {
+        if (!nombre || !nombre.trim()) return null;
+        var u = nombre.toUpperCase().trim().replace(/\s+/g, '').replace(/[^A-Z0-9]/g, '');
+        if (u.length < 3) u = 'U' + u;
+        if (!/^[A-Z]/.test(u)) u = 'U' + u;
+        if (u.length > 50) u = u.slice(0, 50);
+        var p = (ciNit && ciNit.trim().replace(/\D/g, '')) || '123456';
+        while (p.length < 6) p += '0';
+        return { username: u, password: p };
+    }
+
+    function cargarEdificiosFilter() {
+        api.getEdificios().then(eds => {
+            $('#propietario-edificio').empty().append('<option value="">Seleccionar edificio...</option>');
+            eds.forEach(e => {
+                const opt = `<option value="${e.Id}">${e.Nombre}</option>`;
+                $('#propietario-edificio').append(opt);
+            });
+        }).catch(() => {});
+    }
+
+    async function cargarPropietarios() {
+        const params = {};
+        const search = $('#filtro-search').val().trim();
+        const edificioActual = app.getEdificioActual();
+        if (search) params.search = search;
+        if (edificioActual) params.edificio_id = edificioActual.id;
+
+        try {
+            const props = await api.listPropietarios(params);
+            const $body = $('#propietarios-body');
+            if (!props || props.length === 0) {
+                $body.html('<tr><td colspan="7" class="empty">No hay propietarios</td></tr>');
+                return;
+            }
+            $body.html(props.map(p => {
+                const acciones = esAdmin
+                    ? `<button class="btn-sm btn-ver-unidades" data-id="${p.Id}" data-nombre="${p.NombreCompleto}" title="Ver Unidades">Ver Unidades</button>
+                       <button class="btn-sm btn-edit" data-id="${p.Id}" title="Editar">✏️</button>
+                       <button class="btn-sm btn-delete" data-id="${p.Id}" title="Eliminar">🗑️</button>
+                        `
+                    : `<button class="btn-sm btn-ver-unidades" data-id="${p.Id}" data-nombre="${p.NombreCompleto}" title="Ver Unidades">Ver Unidades</button>`;
+                const unidadesCount = p.unidades_count || p.UnidadesCount || '-';
+                return `<tr>
+                    <td><strong>${p.NombreCompleto || p.nombre_completo || ''}</strong></td>
+                    <td>${p.CiNit || p.ci_nit || p.cinit || '-'}</td>
+                    <td>${p.Contacto || p.contacto || '-'}</td>
+                    <td>${p.Email || p.email || '-'}</td>
+                    <td>${p.EdificioNombre || '—'}</td>
+                    <td>${p.UsuarioNombre || '—'}</td>
+                    <td>${unidadesCount}</td>
+                    <td class="actions">${acciones}</td>
+                </tr>`;
+            }).join(''));
+        } catch (err) {
+            $('#propietarios-body').html(`<tr><td colspan="6" class="error">Error: ${err.message}</td></tr>`);
+        }
+    }
+
+    // Search button and enter key
+    $('#btn-search').on('click', cargarPropietarios);
+    $('#filtro-search').on('keyup', function(e) {
+        if (e.key === 'Enter') cargarPropietarios();
+    });
+    // Ver Unidades
+    $('#content-area').off('click', '.btn-ver-unidades').on('click', '.btn-ver-unidades', async function() {
+        const id = $(this).data('id');
+        const nombre = $(this).data('nombre');
+        const $panel = $('#panel-unidades');
+        const $loading = $('#panel-unidades-loading');
+        const $content = $('#panel-unidades-content');
+
+        $('#panel-unidades-title').text(`Unidades de: ${nombre}`);
+        $panel.removeClass('hidden');
+        $loading.show();
+        $content.html('');
+
+        try {
+            const unidades = await api.getPropietarioUnidades(id);
+            $loading.hide();
+            if (!unidades || unidades.length === 0) {
+                $content.html('<p class="text-muted">Este propietario no tiene unidades asociadas.</p>');
+                return;
+            }
+            let html = '<table class="data-table"><thead><tr><th>Nombre</th><th>Tipo</th><th>Inquilino</th><th>Deuda Pendiente (Bs)</th><th>Estado</th></tr></thead><tbody>';
+            unidades.forEach(u => {
+                const deuda = u.DeudaTotal || 0;
+                const estadoInq = u.EstadoInquilino || 'SIN INQUILINO';
+                const badgeClass = estadoInq === 'CON INQUILINO' ? 'estado-ocupada' : 'estado-disponible';
+                html += `<tr>
+                    <td>${u.NombreUnidad || `#${u.Id}`}</td>
+                    <td>${u.Tipo || '-'}</td>
+                    <td>${u.InquilinoNombre || '-'}</td>
+                    <td>Bs ${Number(deuda).toFixed(2).replace('.', ',')}</td>
+                    <td><span class="badge ${badgeClass}">${estadoInq}</span></td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            $content.html(html);
+        } catch (err) {
+            $loading.hide();
+            $content.html(`<p class="error">Error al cargar unidades: ${err.message}</p>`);
+        }
+    });
+
+    $('#btn-cerrar-panel-unidades').on('click', function() {
+        $('#panel-unidades').addClass('hidden');
+        $('#panel-unidades-content').html('');
+    });
+
+    // Modal functions
+    function abrirModal(propietario) {
+        $('#modal-propietario-title').text(propietario ? 'Editar Propietario' : 'Nuevo Propietario');
+        $('#propietario-edit-id').val(propietario ? propietario.Id : '');
+        $('#propietario-nombre').val(propietario ? (propietario.NombreCompleto || '') : '');
+        $('#propietario-cinit').val(propietario ? (propietario.CiNit || '') : '');
+        $('#propietario-contacto').val(propietario ? (propietario.Contacto || '') : '');
+        $('#propietario-email').val(propietario ? (propietario.Email || '') : '');
+        $('#propietario-usuario-id').val(propietario ? (propietario.UsuarioSistemaId || '') : '');
+        $('#propietario-edificio').val(propietario ? (propietario.EdificioId || '') : '');
+        $('#form-propietario-error').text('');
+        $('#modal-propietario').removeClass('hidden');
+        $('#propietario-nombre').focus();
+    }
+
+    function cerrarModal() {
+        $('#modal-propietario').addClass('hidden');
+        $('#form-propietario')[0].reset();
+        $('#propietario-edit-id').val('');
+        $('#form-propietario-error').text('');
+    }
+
+    $('#btn-nuevo-propietario').on('click', () => abrirModal(null));
+    $('#btn-cancel-propietario, .modal-close').on('click', cerrarModal);
+    $('.modal-backdrop').on('click', cerrarModal);
+
+    // Save
+    $('#form-propietario').on('submit', async function(e) {
+        e.preventDefault();
+        const id = $('#propietario-edit-id').val();
+        var usuarioId = $('#propietario-usuario-id').val();
+        var edificioVal = $('#propietario-edificio').val();
+        const data = {
+            NombreCompleto: $('#propietario-nombre').val().trim(),
+            CiNit: $('#propietario-cinit').val().trim() || null,
+            Contacto: $('#propietario-contacto').val().trim() || null,
+            Email: $('#propietario-email').val().trim() || null,
+            EdificioId: edificioVal ? parseInt(edificioVal) : null,
+            UsuarioSistemaId: usuarioId ? parseInt(usuarioId) : null
+        };
+
+        if (!data.NombreCompleto) {
+            showFieldError('propietario-nombre', 'El nombre completo es obligatorio');
+            return;
+        }
+        if (data.NombreCompleto.length < 2) {
+            showFieldError('propietario-nombre', 'El nombre debe tener al menos 2 caracteres');
+            return;
+        }
+        if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(data.NombreCompleto)) {
+            showFieldError('propietario-nombre', 'El nombre solo puede contener letras, espacios, puntos y guiones');
+            return;
+        }
+        if (data.CiNit && !/^[\d\-]{4,20}$/.test(data.CiNit)) {
+            showFieldError('propietario-cinit', 'El CI/NIT debe tener entre 4 y 20 caracteres (solo números y guiones)');
+            return;
+        }
+        if (data.Contacto && !/^[\d\+\-\s]{7,20}$/.test(data.Contacto)) {
+            showFieldError('propietario-contacto', 'El teléfono debe tener entre 7 y 20 dígitos (números, +, -, espacios)');
+            return;
+        }
+        if (data.Email && data.Email.length > 255) {
+            showFieldError('propietario-email', 'El email no puede exceder 255 caracteres');
+            return;
+        }
+        if (data.Email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.Email)) {
+            showFieldError('propietario-email', 'Ingrese un correo electrónico válido');
+            return;
+        }
+
+        const $btn = $('#btn-save-propietario');
+        $btn.prop('disabled', true).text('Guardando...');
+
+        try {
+            if (!usuarioId) {
+                const gen = generarUsuario(data.NombreCompleto, data.CiNit);
+                if (gen) {
+                    const userResp = await api.usuarios.create({
+                        username: gen.username,
+                        password: gen.password,
+                        rol: 'propietario',
+                        edificios_acceso: data.EdificioId ? [data.EdificioId] : null
+                    });
+                    const newId = userResp.Id || userResp.id;
+                    data.UsuarioSistemaId = parseInt(newId);
+                }
+            }
+            if (id) {
+                await api.updatePropietario(parseInt(id), data);
+                showToast('Propietario actualizado', 'success');
+            } else {
+                await api.createPropietario(data);
+                showToast('Propietario creado', 'success');
+            }
+            cerrarModal();
+            cargarPropietarios();
+        } catch (err) {
+            $('#form-propietario-error').text(err.message);
+        } finally {
+            $btn.prop('disabled', false).text('Guardar');
+        }
+    });
+
+    // Edit
+    $('#content-area').off('click', '.btn-edit').on('click', '.btn-edit', async function() {
+        const id = $(this).data('id');
+        try {
+            const prop = await api.getPropietario(id);
+            abrirModal(prop);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    });
+
+    // Delete
+    $('#content-area').off('click', '.btn-delete').on('click', '.btn-delete', async function() {
+        const id = $(this).data('id');
+        if (!confirm('¿Eliminar este propietario? (eliminación lógica)')) return;
+        try {
+            await api.deletePropietario(id);
+            cargarPropietarios();
+            showToast('Propietario eliminado', 'success');
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    });
+
+    cargarEdificiosFilter();
+    cargarPropietarios();
+});
+</script>

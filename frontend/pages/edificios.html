@@ -1,0 +1,222 @@
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h2>Edificios</h2>
+        <button id="btn-nuevo-edificio" class="btn-primary" style="width:auto;padding:0.5rem 1.25rem;font-size:0.875rem;">+ Nuevo Edificio</button>
+    </div>
+
+    <table class="data-table" id="tabla-edificios">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Dirección</th>
+                <th>Correlativo Recibo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="edificios-body">
+            <tr><td colspan="4" class="empty">Cargando...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Crear/Editar Edificio -->
+<div id="modal-edificio" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-edificio-title">Nuevo Edificio</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="form-edificio">
+            <input type="hidden" id="edit-id">
+            <div class="form-group">
+                <label>Nombre *</label>
+                <input type="text" id="edificio-nombre" required minlength="3" maxlength="200" placeholder="Nombre del edificio" oninput="clearFieldError('edificio-nombre')">
+            </div>
+            <div class="form-group">
+                <label>Dirección</label>
+                <input type="text" id="edificio-direccion" maxlength="500" placeholder="Dirección completa" oninput="clearFieldError('edificio-direccion')">
+            </div>
+            <div class="form-group">
+                <label>Métodos de Cálculo (disponibles en todo el edificio)</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-label"><input type="checkbox" class="metodo-calculo-check" value="personas"> Por Personas</label>
+                    <label class="checkbox-label"><input type="checkbox" class="metodo-calculo-check" value="superficie"> Por Superficie (M²)</label>
+                    <label class="checkbox-label"><input type="checkbox" class="metodo-calculo-check" value="prorrateo"> Prorrateo Igualitario</label>
+                    <label class="checkbox-label"><input type="checkbox" class="metodo-calculo-check" value="consumo"> Por % de Consumo</label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Servicios Básicos</label>
+                <div id="servicios-config-container">
+                    <div class="servicio-item" data-servicio="agua">
+                        <label class="checkbox-label"><input type="checkbox" class="servicio-activo" value="agua" checked> Agua</label>
+                        <div class="servicio-metodos" style="margin-left:1.5rem;margin-top:4px;">
+                            <label class="radio-label"><input type="radio" name="metodo_agua" value="individual" checked> Solo lecturas individuales</label>
+                            <label class="radio-label"><input type="radio" name="metodo_agua" value="general_ajuste"> Con lectura general + ajuste</label>
+                        </div>
+                    </div>
+                    <div class="servicio-item" data-servicio="luz">
+                        <label class="checkbox-label"><input type="checkbox" class="servicio-activo" value="luz" checked> Luz</label>
+                        <div class="servicio-metodos" style="margin-left:1.5rem;margin-top:4px;">
+                            <label class="radio-label"><input type="radio" name="metodo_luz" value="individual"> Solo lecturas individuales</label>
+                            <label class="radio-label"><input type="radio" name="metodo_luz" value="general_ajuste" checked> Con lectura general + ajuste</label>
+                        </div>
+                    </div>
+                    <div class="servicio-item" data-servicio="gas">
+                        <label class="checkbox-label"><input type="checkbox" class="servicio-activo" value="gas" checked> Gas</label>
+                        <div class="servicio-metodos" style="margin-left:1.5rem;margin-top:4px;">
+                            <label class="radio-label"><input type="radio" name="metodo_gas" value="individual"> Solo lecturas individuales</label>
+                            <label class="radio-label"><input type="radio" name="metodo_gas" value="general_ajuste" checked> Con lectura general + ajuste</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-cancel-edificio">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btn-save-edificio">Guardar</button>
+            </div>
+            <div id="form-edificio-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+$(function() {
+    const user = auth.getCurrentUser();
+    const esAdmin = user && (user.rol === 'master' || user.rol === 'administrador');
+
+    if (!esAdmin) {
+        $('#btn-nuevo-edificio').hide();
+    }
+
+    function cargarEdificios() {
+        api.getEdificios().then(edificios => {
+            const $body = $('#edificios-body');
+            if (!edificios || edificios.length === 0) {
+                $body.html('<tr><td colspan="4" class="empty">No hay edificios registrados</td></tr>');
+                return;
+            }
+            $body.html(edificios.map(e => {
+                const acciones = esAdmin
+                    ? `<button class="btn-sm btn-edit" data-id="${e.Id}" title="Editar">✏️</button>
+                       <button class="btn-sm btn-delete" data-id="${e.Id}" title="Eliminar">🗑️</button>`
+                    : '<span class="text-muted">-</span>';
+                return `<tr>
+                    <td><strong>${e.Nombre}</strong></td>
+                    <td>${e.Direccion || '-'}</td>
+                    <td>${e.CorrelativoReciboActual || 0}</td>
+                    <td class="actions">${acciones}</td>
+                </tr>`;
+            }).join(''));
+        }).catch(err => {
+            $('#edificios-body').html(`<tr><td colspan="5" class="error">Error: ${err.message}</td></tr>`);
+        });
+    }
+
+    function abrirModal(edificio) {
+        $('#modal-edificio-title').text(edificio ? 'Editar Edificio' : 'Nuevo Edificio');
+        $('#edit-id').val(edificio ? edificio.Id : '');
+        $('#edificio-nombre').val(edificio ? edificio.Nombre : '');
+        $('#edificio-direccion').val(edificio ? (edificio.Direccion || '') : '');
+        // Metodos de calculo
+        $('.metodo-calculo-check').prop('checked', true);
+        if (edificio && edificio.MetodosCalculo) {
+            $('.metodo-calculo-check').prop('checked', false);
+            edificio.MetodosCalculo.forEach(m => {
+                $(`.metodo-calculo-check[value="${m}"]`).prop('checked', true);
+            });
+        }
+        // Servicios config
+        $('.servicio-activo').prop('checked', true);
+        $('.servicio-metodos input[value="individual"]').prop('checked', true);
+        if (edificio && edificio.ServiciosConfig) {
+            Object.keys(edificio.ServiciosConfig).forEach(t => {
+                const sc = edificio.ServiciosConfig[t];
+                const $item = $(`.servicio-item[data-servicio="${t}"]`);
+                $item.find('.servicio-activo').prop('checked', sc.activo !== false);
+                if (sc.metodo) {
+                    $item.find(`input[value="${sc.metodo}"]`).prop('checked', true);
+                }
+            });
+        }
+        $('#form-edificio-error').text('');
+        $('#modal-edificio').removeClass('hidden');
+        $('#edificio-nombre').focus();
+    }
+
+    function cerrarModal() {
+        $('#modal-edificio').addClass('hidden');
+        $('#form-edificio')[0].reset();
+        $('#edit-id').val('');
+        $('#form-edificio-error').text('');
+    }
+
+    // Nuevo edificio
+    $('#btn-nuevo-edificio').on('click', () => abrirModal(null));
+
+    // Cancelar
+    $('#btn-cancel-edificio, .modal-close').on('click', cerrarModal);
+    $('.modal-backdrop').on('click', cerrarModal);
+
+    // Guardar
+    $('#form-edificio').on('submit', function(e) {
+        e.preventDefault();
+        const id = $('#edit-id').val();
+        const data = {
+            Nombre: $('#edificio-nombre').val().trim(),
+            Direccion: $('#edificio-direccion').val().trim() || null,
+            MetodosCalculo: [],
+            ServiciosConfig: {}
+        };
+        if (!data.Nombre) { showFieldError('edificio-nombre', 'El nombre es obligatorio'); return; }
+        if (data.Nombre.length < 3) { showFieldError('edificio-nombre', 'El nombre debe tener al menos 3 caracteres'); return; }
+        if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(data.Nombre)) { showFieldError('edificio-nombre', 'Solo letras, espacios, puntos y guiones'); return; }
+        $('.metodo-calculo-check:checked').each(function() {
+            data.MetodosCalculo.push($(this).val());
+        });
+        if (data.MetodosCalculo.length === 0) {
+            showToast('Debe seleccionar al menos un método de cálculo', 'warning');
+            return;
+        }
+        $('.servicio-item').each(function() {
+            const tipo = $(this).data('servicio');
+            const activo = $(this).find('.servicio-activo').is(':checked');
+            const metodo = $(this).find('input[type="radio"]:checked').val() || 'individual';
+            data.ServiciosConfig[tipo] = { activo: activo, metodo: metodo };
+        });
+
+        const request = id ? api.updateEdificio(parseInt(id), data) : api.createEdificio(data);
+        const $btn = $('#btn-save-edificio');
+        $btn.prop('disabled', true).text('Guardando...');
+        request.then(() => {
+            cerrarModal();
+            cargarEdificios();
+            showToast(id ? 'Edificio actualizado' : 'Edificio creado', 'success');
+        }).catch(err => {
+            $('#form-edificio-error').text(err.message);
+        }).finally(() => {
+            $btn.prop('disabled', false).text('Guardar');
+        });
+    });
+
+    // Editar
+    $('#content-area').off('click', '.btn-edit').on('click', '.btn-edit', function() {
+        const id = $(this).data('id');
+        api.getEdificio(id).then(edificio => abrirModal(edificio))
+            .catch(err => showToast(err.message, 'error'));
+    });
+
+    // Eliminar
+    $('#content-area').off('click', '.btn-delete').on('click', '.btn-delete', function() {
+        const id = $(this).data('id');
+        if (!confirm('¿Eliminar este edificio?')) return;
+        api.deleteEdificio(id).then(() => {
+            cargarEdificios();
+            showToast('Edificio eliminado', 'success');
+        }).catch(err => showToast(err.message, 'error'));
+    });
+
+    cargarEdificios();
+});
+</script>

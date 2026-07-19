@@ -1,0 +1,443 @@
+<div class="filter-bar" style="justify-content:space-between;align-items:center">
+    <h2 style="margin:0">💰 Gestión de Expensas</h2>
+</div>
+
+<div id="expensas-content" class="hidden">
+    <!-- Sección 1: Configuración de Expensas -->
+    <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+            <h3 style="margin:0">⚙️ Configuración de Expensas</h3>
+            <button class="btn-primary" style="width:auto;padding:0.5rem 1rem;font-size:0.8125rem" onclick="showConfigModal()">+ Nuevo Concepto</button>
+        </div>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Concepto</th>
+                    <th>Método</th>
+                    <th>Monto Fijo</th>
+                    <th>Estado</th>
+                    <th class="actions">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="config-table-body">
+                <tr><td colspan="5" class="empty">Seleccione un edificio para ver configuraciones</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Sección 2: Ejecución de Cálculo Manual -->
+    <div class="card">
+        <h3 style="margin-bottom:1rem">🧮 Ejecutar Cálculo Manual</h3>
+        <div class="filter-bar">
+            <div class="form-group">
+                <label>Concepto de Expensa</label>
+                <select id="calcular-config-select"><option value="">Seleccionar...</option></select>
+            </div>
+            <div class="form-group">
+                <label>Periodo (YYYY-MM)</label>
+                <input type="text" id="calcular-periodo" placeholder="2026-06" value="" style="width:160px">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn-primary" style="width:auto;padding:0.6rem 1.5rem" onclick="ejecutarCalculo()">▶ Ejecutar Cálculo</button>
+            </div>
+        </div>
+        <div id="calcular-resultado" class="hidden" style="margin-top:0.75rem"></div>
+    </div>
+
+    <!-- Sección 3: Lecturas de Medidores -->
+    <div class="card">
+        <h3 style="margin-bottom:1rem">📊 Lecturas de Medidores</h3>
+        <div class="filter-bar">
+            <div class="form-group">
+                <label>Concepto</label>
+                <select id="lectura-config-select"><option value="">Seleccionar...</option></select>
+            </div>
+            <div class="form-group">
+                <label>Periodo (YYYY-MM)</label>
+                <input type="text" id="lectura-periodo" placeholder="2026-06" value="" style="width:160px">
+            </div>
+            <div class="form-group">
+                <label>&nbsp;</label>
+                <button class="btn-primary" style="width:auto;padding:0.6rem 1.5rem" onclick="cargarLecturas()">🔍 Cargar</button>
+            </div>
+        </div>
+        <div id="lecturas-content"></div>
+    </div>
+
+    <!-- Sección 4: Últimos Períodos Calculados -->
+    <div class="card" id="periodos-card">
+        <h3 style="margin-bottom:1rem">📋 Períodos Calculados</h3>
+        <div class="card-body" style="padding:0;max-height:480px;overflow-y:auto">
+            <div style="overflow-x:auto">
+                <table class="data-table" style="font-size:0.8rem">
+                    <thead>
+                        <tr><th>Periodo</th><th>Concepto</th><th>Método</th><th>Monto Total</th><th>Fecha Cálculo</th><th class="actions">Acción</th></tr>
+                    </thead>
+                    <tbody id="periodos-table-body">
+                        <tr><td colspan="6" class="empty">Seleccione un edificio para ver periodos</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="no-edificio-msg" class="card">
+    <p class="text-muted" style="text-align:center;padding:2rem">Seleccione un edificio para gestionar sus expensas.</p>
+</div>
+
+<!-- Modal Config -->
+<div id="config-modal" class="modal hidden">
+    <div class="modal-backdrop" onclick="closeModal('config-modal')"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="config-modal-title">Nuevo Concepto de Expensa</h3>
+            <button class="modal-close" onclick="closeModal('config-modal')">&times;</button>
+        </div>
+        <form id="config-form">
+            <input type="hidden" id="config-editing-id">
+            <div class="form-group">
+                <label>Nombre del Concepto</label>
+                <input type="text" id="config-nombre" required minlength="3" maxlength="100" oninput="clearFieldError('config-nombre')">
+            </div>
+            <div class="form-group">
+                <label>Método de Cálculo</label>
+                <select id="config-metodo" required>
+                    <option value="personas">Por Personas</option>
+                    <option value="superficie">Por Superficie (M²)</option>
+                    <option value="prorrateo">Prorrateo Igualitario</option>
+                    <option value="consumo">Porcentaje de Consumo</option>
+                    <option value="consumo_servicio">Consumo del Servicio</option>
+                </select>
+                <p class="text-muted" style="margin-top:4px">
+                    <span id="metodo-desc">Personas: cargo = (total / total_habitantes) × habitantes_unidad</span>
+                </p>
+            </div>
+            <div class="form-group" id="config-tipo-servicio-group" style="display:none;">
+                <label>Servicio del medidor</label>
+                <select id="config-tipo-servicio">
+                    <option value="agua">Agua 💧</option>
+                    <option value="luz">Luz ⚡</option>
+                    <option value="gas">Gas 🔥</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Monto Total Fijo (opcional)</label>
+                <input type="number" id="config-monto" step="0.01" min="0" max="999999.99" oninput="clearFieldError('config-monto')">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal('config-modal')">Cancelar</button>
+                <button type="submit" class="btn-primary">Guardar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+var currentEdificioId = (app.getEdificioActual() || {}).id || null;
+var configs = [];
+var metodosDisponibles = ['personas', 'superficie', 'prorrateo', 'consumo'];
+
+async function cargarMetodosEdificio() {
+    if (!currentEdificioId) return;
+    try {
+        const cfg = await api.configuracion.get(currentEdificioId);
+        if (cfg && cfg.MetodosCalculo && cfg.MetodosCalculo.length) {
+            metodosDisponibles = cfg.MetodosCalculo;
+        }
+    } catch(e) { /* ignore */ }
+}
+
+function actualizarSelectMetodos() {
+    const $select = $('#config-metodo');
+    const currentVal = $select.val();
+    $select.find('option').each(function() {
+        const val = $(this).val();
+        $(this).toggle(metodosDisponibles.includes(val));
+    });
+    if (!metodosDisponibles.includes(currentVal)) {
+        $select.val(metodosDisponibles[0] || 'personas');
+    }
+}
+
+async function cargarConfiguraciones() {
+    if (!currentEdificioId) return;
+    try {
+        await cargarMetodosEdificio();
+        configs = await api.expensas.getConfig({ edificio_id: currentEdificioId });
+        const $tbody = $('#config-table-body');
+        if (!configs.length) {
+            $tbody.html('<tr><td colspan="5" class="empty">No hay configuraciones. Cree una nueva.</td></tr>');
+            return;
+        }
+        var metodoLabels = { personas: 'Personas', superficie: 'Superficie', prorrateo: 'Prorrateo', consumo: 'Consumo', consumo_servicio: 'Consumo del servicio' };
+        var servicioLabels = { agua: 'Agua 💧', luz: 'Luz ⚡', gas: 'Gas 🔥' };
+        $tbody.html(configs.map(function(c) {
+            var badge = '';
+            if (c.TipoServicio) {
+                var label = servicioLabels[c.TipoServicio] || c.TipoServicio;
+                badge = ' <span class="badge" style="background:#fef3c7;color:#92400e;font-size:0.7rem;">' + label + '</span>';
+            }
+            var esAuto = c.MetodoCalculo === 'consumo_servicio';
+            return '<tr' + (c.TipoServicio ? ' style="background:#f0f9ff"' : '') + '>' +
+                '<td><strong>' + c.Nombre + '</strong>' + badge + '</td>' +
+                '<td><span class="badge" style="background:#dbeafe;color:#1e40af">' + (metodoLabels[c.MetodoCalculo] || c.MetodoCalculo) + '</span></td>' +
+                '<td>' + (c.MontoTotalFijo ? formatCurrency(c.MontoTotalFijo) : '<span class="text-muted">Variable</span>') + '</td>' +
+                '<td>' + (c.Activo ? '<span class="badge estado-disponible">Activo</span>' : '<span class="badge estado-en_mora">Inactivo</span>') + '</td>' +
+                '<td class="actions">' +
+                    (esAuto ? '' : '<button class="btn-sm btn-edit" onclick="editarConfig(' + c.Id + ')">Editar</button>') +
+                    '<button class="btn-sm btn-delete" onclick="eliminarConfig(' + c.Id + ')">Eliminar</button>' +
+                '</td></tr>';
+        }).join(''));
+    } catch (err) {
+        showToast('Error al cargar configuraciones: ' + err.message, 'error');
+    }
+}
+
+function showConfigModal() {
+    if (!currentEdificioId) { showToast('Seleccione un edificio primero', 'warning'); return; }
+    actualizarSelectMetodos();
+    $('#config-editing-id').val('');
+    $('#config-modal-title').text('Nuevo Concepto de Expensa');
+    $('#config-nombre').val('');
+    $('#config-metodo').val(metodosDisponibles[0] || 'personas');
+    $('#config-monto').val('');
+    actualizarMetodoDesc();
+    $('#config-modal').removeClass('hidden');
+}
+
+function editarConfig(id) {
+    var c = configs.find(function(x) { return x.Id === id; });
+    if (!c) return;
+    actualizarSelectMetodos();
+    $('#config-editing-id').val(id);
+    $('#config-modal-title').text('Editar Concepto de Expensa');
+    $('#config-nombre').val(c.Nombre);
+    $('#config-metodo').val(c.MetodoCalculo);
+    if (!metodosDisponibles.includes(c.MetodoCalculo)) {
+        $('#config-metodo').val(metodosDisponibles[0] || 'personas');
+    }
+    $('#config-monto').val(c.MontoTotalFijo || '');
+    if (c.TipoServicio) {
+        $('#config-tipo-servicio').val(c.TipoServicio);
+    } else {
+        $('#config-tipo-servicio').val('agua');
+    }
+    actualizarMetodoDesc();
+    $('#config-modal').removeClass('hidden');
+}
+
+function actualizarMetodoDesc() {
+    var metodo = $('#config-metodo').val();
+    var descs = {
+        personas: 'Personas: cargo = (total / total_habitantes) × habitantes_unidad',
+        superficie: 'Superficie: cargo = (total / total_m²) × m²_unidad',
+        prorrateo: 'Prorrateo: cargo = total / cantidad_unidades',
+        consumo: 'Consumo: cargo = consumo_unidad + (diferencial × %_consumo)',
+        consumo_servicio: 'Consumo servicio: cargo proporcional al consumo individual del servicio'
+    };
+    $('#metodo-desc').text(descs[metodo] || '');
+    $('#config-tipo-servicio-group').toggle(metodo === 'consumo');
+}
+
+$('#config-metodo').on('change', actualizarMetodoDesc);
+
+$('#config-form').on('submit', async function(e) {
+    e.preventDefault();
+    const editingId = $('#config-editing-id').val();
+    var metodo = $('#config-metodo').val();
+    var data = {
+        EdificioId: currentEdificioId,
+        Nombre: $('#config-nombre').val().trim(),
+        MetodoCalculo: metodo,
+        MontoTotalFijo: parseFloat($('#config-monto').val()) || null,
+        TipoServicio: metodo === 'consumo' ? $('#config-tipo-servicio').val() : null,
+    };
+    try {
+        if (editingId) {
+            await api.expensas.updateConfig(parseInt(editingId), data);
+            showToast('Configuración actualizada', 'success');
+        } else {
+            await api.expensas.createConfig(data);
+            showToast('Configuración creada', 'success');
+        }
+        closeModal('config-modal');
+        cargarConfiguraciones();
+        cargarSelectsHijos();
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+});
+
+async function eliminarConfig(id) {
+    if (!confirm('¿Eliminar esta configuración de expensa?')) return;
+    try {
+        await api.expensas.deleteConfig(id);
+        showToast('Configuración eliminada', 'success');
+        cargarConfiguraciones();
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+}
+
+async function cargarSelectsHijos() {
+    if (!currentEdificioId) return;
+    try {
+        const configs = await api.expensas.getConfig({ edificio_id: currentEdificioId });
+        const opts = configs.filter(c => c.Activo && c.MetodoCalculo !== 'consumo_servicio').map(c => `<option value="${c.Id}">${c.Nombre} (${c.MetodoCalculo})</option>`).join('');
+        $('#calcular-config-select').html('<option value="">Seleccionar...</option>' + opts);
+        $('#lectura-config-select').html('<option value="">Seleccionar...</option>' + opts);
+    } catch (err) {}
+}
+
+async function ejecutarCalculo() {
+    const configId = parseInt($('#calcular-config-select').val());
+    const periodo = $('#calcular-periodo').val().trim();
+    if (!configId) { showToast('Seleccione un concepto', 'warning'); return; }
+    if (!periodo || !/^\d{4}-\d{2}$/.test(periodo)) { showToast('Periodo debe ser YYYY-MM', 'warning'); return; }
+    if (!confirm(`¿Ejecutar cálculo para ${periodo}?`)) return;
+
+    const $btn = $('#calcular-resultado');
+    $btn.removeClass('hidden').html('<div class="loading">⏳ Calculando expensas...</div>');
+
+    try {
+        const res = await api.expensas.calcular({
+            edificio_id: currentEdificioId,
+            expensa_config_id: configId,
+            periodo: periodo
+        });
+        $btn.html(`
+            <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:1rem">
+                <p style="color:#16a34a;font-weight:600;margin-bottom:0.5rem">✅ Cálculo completado exitosamente</p>
+                <table style="font-size:0.875rem">
+                    <tr><td style="padding:2px 12px 2px 0;color:#475569">Período:</td><td style="font-weight:600">${res.periodo}</td></tr>
+                    <tr><td style="padding:2px 12px 2px 0;color:#475569">Método:</td><td style="font-weight:600">${res.metodo}</td></tr>
+                    <tr><td style="padding:2px 12px 2px 0;color:#475569">Unidades afectadas:</td><td style="font-weight:600">${res.unidades_afectadas}</td></tr>
+                    <tr><td style="padding:2px 12px 2px 0;color:#475569">Monto total:</td><td style="font-weight:600">${formatCurrency(res.monto_total)}</td></tr>
+                </table>
+            </div>
+        `);
+        cargarPeriodos();
+    } catch (err) {
+        $btn.html(`<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:1rem;color:#dc2626">❌ ${err.message}</div>`);
+    }
+}
+
+async function cargarLecturas() {
+    var configId = parseInt($('#lectura-config-select').val());
+    var periodo = $('#lectura-periodo').val().trim();
+    if (!configId) { showToast('Seleccione un concepto', 'warning'); return; }
+    if (!periodo) { showToast('Ingrese un periodo', 'warning'); return; }
+
+    try {
+        var cfg = configs.find(function(c) { return c.Id === configId; });
+        var tipoServicio = cfg ? cfg.TipoServicio : null;
+        var unidades = await api.getUnidades({ edificio_id: currentEdificioId });
+        var conMedidor = unidades.filter(function(u) {
+            if (tipoServicio === 'luz') return u.TieneMedidorLuz;
+            if (tipoServicio === 'gas') return u.TieneMedidorGas;
+            return u.TieneMedidorAgua;
+        });
+        if (!conMedidor.length) {
+            $('#lecturas-content').html('<p class="text-muted">No hay unidades con medidor en este edificio.</p>');
+            return;
+        }
+        var lecturas = await api.expensas.getLecturas({ periodo: periodo }).catch(function() { return []; });
+        var lecturasMap = {};
+        lecturas.forEach(function(l) { lecturasMap[l.UnidadId] = l; });
+
+        var html = '<table class="data-table"><thead><tr><th>Unidad</th><th>Tipo</th><th>Lectura Actual</th><th>Acción</th></tr></thead><tbody>';
+        conMedidor.forEach(function(u) {
+            var lectura = lecturasMap[u.Id];
+            var valor = lectura ? lectura.LecturaActual : '';
+            html += '<tr>' +
+                '<td>' + (u.NombreUnidad || '#' + u.Id) + '</td>' +
+                '<td>' + u.Tipo + '</td>' +
+                '<td><input type="number" step="0.01" min="0" id="lectura-val-' + u.Id + '" value="' + valor + '" style="width:120px;padding:0.35rem;margin:0"></td>' +
+                '<td><button class="btn-sm btn-primary" onclick="guardarLectura(' + u.Id + ', ' + configId + ', \'' + periodo + '\')">' + (lectura ? 'Actualizar' : 'Guardar') + '</button></td></tr>';
+        });
+        html += '</tbody></table>';
+        $('#lecturas-content').html(html);
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+}
+
+async function guardarLectura(unidadId, configId, periodo) {
+    const val = parseFloat($(`#lectura-val-${unidadId}`).val());
+    if (!val || val <= 0) { showToast('Ingrese una lectura válida (>0)', 'warning'); return; }
+    try {
+        await api.expensas.saveLectura({ unidad_id: unidadId, expensa_config_id: configId, periodo, lectura_actual: val });
+        showToast(`Lectura de unidad #${unidadId} guardada`, 'success');
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+}
+
+async function cargarPeriodos() {
+    if (!currentEdificioId) return;
+    try {
+        const periodos = await api.expensas.getPeriodos({ edificio_id: currentEdificioId });
+        const $tbody = $('#periodos-table-body');
+        if (!periodos.length) {
+            $tbody.html('<tr><td colspan="6" class="empty">No hay períodos calculados</td></tr>');
+            return;
+        }
+        const metodoLabels = { personas: 'Personas', superficie: 'Superficie', prorrateo: 'Prorrateo', consumo: 'Consumo', consumo_servicio: 'Consumo del servicio' };
+        $tbody.html(periodos.map(p => `
+            <tr>
+                <td><strong>${p.Periodo}</strong></td>
+                <td>${p.ConfigNombre}</td>
+                <td><span class="badge" style="background:#dbeafe;color:#1e40af">${metodoLabels[p.MetodoCalculo] || p.MetodoCalculo}</span></td>
+                <td>${formatCurrency(p.MontoTotal)}</td>
+                <td>${formatDate(p.FechaCalculo)}</td>
+                <td class="actions">
+                    <button class="btn-sm btn-primary" onclick="verDetallePeriodo(${p.Id})">Ver</button>
+                </td>
+            </tr>
+        `).join(''));
+    } catch (err) {
+        showToast('Error al cargar periodos: ' + err.message, 'error');
+    }
+}
+
+async function verDetallePeriodo(periodoId) {
+    try {
+        const res = await api.expensas.getDetallePeriodo(periodoId);
+        const p = res.periodo;
+        let html = `
+            <div class="detalle-periodo" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:1rem;margin-top:1rem">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem">
+                    <h4 style="margin:0">Detalle del Período ${p.Periodo}</h4>
+                    <button class="btn-sm btn-cancel" onclick="$(this).closest('.detalle-periodo').remove()">Cerrar</button>
+                </div>
+                <p class="text-muted">Monto total: ${formatCurrency(p.MontoTotal)} | Fecha: ${formatDate(p.FechaCalculo)}</p>
+                <div style="max-height:400px;overflow-y:auto">
+                    <div style="overflow-x:auto">
+                        <table class="data-table" style="font-size:0.8rem">
+                            <thead><tr><th>Unidad</th><th>Tipo</th><th>Propietario</th><th>Cargo</th></tr></thead>
+                            <tbody>`;
+        res.detalles.forEach(d => {
+            html += `<tr><td>${d.NombreUnidad || '#' + d.UnidadId}</td><td>${d.UnidadTipo}</td><td>${d.Propietario}</td><td><strong>${formatCurrency(d.MontoCargado ?? 0)}</strong></td></tr>`;
+        });
+        html += `</tbody></table></div></div></div>`;
+        $('#periodos-card').append(html);
+    } catch (err) {
+        showToast('Error: ' + err.message, 'error');
+    }
+}
+
+function closeModal(id) { $('#' + id).addClass('hidden'); }
+
+// Init
+$(function() {
+    if (currentEdificioId) {
+        $('#expensas-content').removeClass('hidden');
+        $('#no-edificio-msg').addClass('hidden');
+        cargarConfiguraciones();
+        cargarPeriodos();
+        cargarSelectsHijos();
+    }
+});
+</script>

@@ -1,0 +1,978 @@
+<div class="page-header">
+    <h2>🔌 Servicios Básicos</h2>
+    <p>Registro de lecturas y cálculo de cargos por unidad (con o sin lectura general)</p>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="form-group">
+            <label>Periodo</label>
+            <input type="month" id="srv-periodo" class="form-control" onchange="srv.cargarLecturas();">
+        </div>
+    </div>
+</div>
+
+<div id="srv-content" style="display:none;">
+    <!-- Lecturas existentes (arriba) -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Lecturas Registradas — <span id="srv-lecturas-titulo">Agua</span></h3>
+        </div>
+        <div class="card-body" style="max-height:220px;overflow-y:auto;padding:0.5rem 1.25rem;">
+            <div style="overflow-x:auto;">
+                <table class="table" id="srv-tabla-lecturas" style="font-size:0.8rem;">
+                    <thead>
+                        <tr>
+                            <th>Periodo</th>
+                            <th>Tipo</th>
+                            <th>Lect. Anterior</th>
+                            <th>Lect. Actual</th>
+                            <th>Consumo</th>
+                            <th>Monto Bs</th>
+                            <th>Método</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs de servicio -->
+    <div class="tabs">
+        <button class="tab-btn active" data-tipo="agua" onclick="srv.cambiarTabulador('agua')">💧 Agua</button>
+        <button class="tab-btn" data-tipo="luz" onclick="srv.cambiarTabulador('luz')">⚡ Luz</button>
+        <button class="tab-btn" data-tipo="gas" onclick="srv.cambiarTabulador('gas')">🔥 Gas</button>
+    </div>
+
+    <!-- Formulario de lectura del edificio -->
+    <div class="card">
+        <div class="card-header">
+            <h3 id="srv-titulo-form">Registrar Lectura - Agua</h3>
+        </div>
+        <div class="card-body">
+            <div class="form-group" id="srv-modo-medidor-group" style="margin-bottom:1rem;">
+                <label style="font-weight:600;">Modo de cálculo para medidores individuales:</label>
+                <div style="display:flex;gap:1.5rem;margin-top:0.35rem;">
+                    <label class="radio-label">
+                        <input type="radio" name="srv-modo-medidor" value="solo_individual" checked onchange="srv.cambiarModoMedidor()">
+                        Solo lecturas individuales
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="srv-modo-medidor" value="con_ajuste" onchange="srv.cambiarModoMedidor()">
+                        Con lectura general + ajuste
+                    </label>
+                </div>
+            </div>
+            <div class="grid-3" id="srv-campos-generales">
+                <div class="form-group">
+                    <label>Lectura Anterior</label>
+                    <input type="number" step="0.01" min="0" max="9999999.99" id="srv-lectura-anterior" class="form-control" placeholder="0.00" onchange="srv.calcularConsumo()" oninput="clearFieldError('srv-lectura-anterior')">
+                </div>
+                <div class="form-group">
+                    <label>Lectura Actual</label>
+                    <input type="number" step="0.01" min="0" max="9999999.99" id="srv-lectura-actual" class="form-control" placeholder="0.00" onchange="srv.calcularConsumo()" oninput="clearFieldError('srv-lectura-actual')">
+                </div>
+                <div class="form-group">
+                    <label>Consumo (m³ / kWh)</label>
+                    <input type="text" id="srv-consumo" class="form-control" readonly style="background:#f5f5f5;font-weight:bold;">
+                </div>
+                <div class="form-group">
+                    <label>Monto Total (Bs)</label>
+                    <input type="number" step="0.01" min="0" max="999999.99" id="srv-monto-total" class="form-control" placeholder="0.00" oninput="srv.calcularTarifa();clearFieldError('srv-monto-total')">
+                </div>
+                <div class="form-group">
+                    <label>Tarifa</label>
+                    <input type="text" id="srv-tarifa" class="form-control" readonly style="background:#f5f5f5;font-weight:bold;">
+                    <span id="srv-tarifa-label" style="font-size:0.75rem;color:#666;">Bs/m³</span>
+                </div>
+                <div class="form-group">
+                    <label>Método de Cargo</label>
+                    <select id="srv-metodo" class="form-control">
+                        <option value="medidores_individuales">Medidores Individuales</option>
+                        <option value="prorrateo_unidades">Prorrateo por Unidades</option>
+                        <option value="prorrateo_personas">Prorrateo por Personas</option>
+                    </select>
+                </div>
+            </div>
+            <div id="srv-info-sin-general" style="display:none;margin-top:0.5rem;padding:0.75rem;background:#f0f9ff;border-radius:6px;border:1px solid #bae6fd;font-size:0.85rem;color:#0369a1;">
+                Ingrese el Monto Total de la factura y luego registre las <strong>lecturas individuales</strong> de cada unidad. La tarifa se calculará automáticamente.
+            </div>
+            <div id="srv-lectura-id-hidden" style="display:none;"></div>
+            <div style="margin-top:1rem;display:flex;gap:0.5rem;">
+                <button class="btn btn-primary" onclick="srv.guardarLectura()">💾 Guardar Lectura</button>
+                <button class="btn btn-secondary" onclick="srv.resetFormulario()">🔄 Nuevo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Participación de unidades -->
+    <div class="card" id="srv-card-participacion">
+        <div class="card-header">
+            <h3>Participación de Unidades — <span id="srv-participacion-titulo">Agua</span></h3>
+        </div>
+        <div class="card-body">
+            <div id="srv-participacion-individual" style="display:none;padding:0.75rem;background:#f0fdf4;border-radius:6px;border:1px solid #bbf7d0;margin-bottom:0.75rem;font-size:0.85rem;color:#166534;">
+                Las unidades con medidor individual se cargan por consumo. Unidades sin medidor no participan.
+            </div>
+            <div id="srv-participacion-prorrateo">
+                <p style="color:#666;font-size:0.85rem;margin-bottom:0.75rem;">
+                    Por defecto, todas las unidades participan en el prorrateo.
+                    Puede personalizar qué unidades participan y los cambios persistirán hasta que los modifique nuevamente.
+                </p>
+                <div id="srv-unidades-container" style="max-height:300px;overflow-y:auto;border:1px solid #eee;border-radius:6px;padding:0.5rem;">
+                    <p style="color:#999;text-align:center;padding:1rem;">Cargando unidades...</p>
+                </div>
+                <div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <button class="btn btn-sm btn-outline" onclick="srv.marcarTodasParticipacion(true)">✅ Marcar Todas</button>
+                    <button class="btn btn-sm btn-outline" onclick="srv.marcarTodasParticipacion(false)">❌ Desmarcar Todas</button>
+                    <button class="btn btn-sm btn-primary" onclick="srv.guardarParticipacion()">💾 Guardar Participación</button>
+                    <button class="btn btn-sm btn-danger" onclick="srv.resetParticipacion()" style="background:#dc2626;color:white;border:none;padding:0.4rem 0.75rem;border-radius:6px;cursor:pointer;">↩️ Restablecer valores por defecto</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lecturas individuales por unidad -->
+    <div class="card" id="srv-card-lecturas-individuales">
+        <div class="card-header">
+            <h3>Lecturas Individuales por Unidad</h3>
+        </div>
+        <div class="card-body">
+            <p style="color:#666;font-size:0.85rem;margin-bottom:0.75rem;">
+                Registre la lectura anterior y actual de cada unidad con medidor individual.
+            </p>
+            <div id="srv-lecturas-individuales-container"></div>
+            <div style="margin-top:0.75rem;">
+                <button class="btn btn-primary" onclick="srv.guardarLecturasIndividuales()">💾 Guardar Lecturas Individuales</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Acciones de cálculo -->
+    <div class="card">
+        <div class="card-body" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button class="btn btn-success" onclick="srv.calcularCargos()" id="srv-btn-calcular">🧮 Calcular Cargos</button>
+            <button class="btn btn-info" onclick="srv.cargarCargos()" id="srv-btn-ver-cargos" style="display:none;">📋 Ver Cargos Calculados</button>
+        </div>
+    </div>
+
+    <!-- Resultados de cargos -->
+    <div class="card" id="srv-card-cargos" style="display:none;">
+        <div class="card-header">
+            <h3>Cargos Calculados</h3>
+        </div>
+        <div class="card-body">
+            <div style="overflow-x:auto;">
+                <table class="table" id="srv-tabla-cargos">
+                    <thead>
+                        <tr>
+                            <th>Unidad</th>
+                            <th>Propietario</th>
+                            <th>Monto</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+                <label>Pago masivo:
+                    <select id="srv-pago-masivo-metodo" class="form-control" style="width:auto;display:inline-block;">
+                        <option value="efectivo">Efectivo</option>
+                        <option value="qr">QR</option>
+                        <option value="transferencia">Transferencia</option>
+                        <option value="cheque">Cheque</option>
+                    </select>
+                </label>
+                <button class="btn btn-success" onclick="srv.pagarCargosSeleccionados()">💳 Pagar Seleccionados</button>
+                <span id="srv-pago-masivo-info" style="color:#666;font-size:0.85rem;"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <!-- Modal para diferencia de consumo -->
+    <div id="modal-diferencia-consumo" class="modal-overlay" style="display:none;">
+        <div class="modal-content" style="max-width:500px;">
+            <div class="modal-header">
+                <h3>Diferencia de consumo detectada</h3>
+            </div>
+            <div class="modal-body">
+                <p id="diferencia-info" style="margin-bottom:1rem;"></p>
+                <div class="form-group">
+                    <label style="font-weight:600;">Registrar diferencia como gasto común (genera expensa)</label>
+                    <select id="diferencia-metodo" class="form-control" style="margin-top:0.5rem;">
+                        <option value="prorrateo">Prorrateo (cuotas iguales)</option>
+                        <option value="personas">Por número de habitantes</option>
+                        <option value="superficie">Por superficie (m²)</option>
+                        <option value="consumo_servicio">Proporcional al consumo individual</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer" style="display:flex;gap:0.5rem;justify-content:flex-end;margin-top:1rem;">
+                <button class="btn btn-secondary" onclick="srv.cerrarModalDiferencia()">Cancelar</button>
+                <button class="btn btn-primary" onclick="srv.aplicarDistribucionDiferencia()">Aplicar y calcular</button>
+            </div>
+        </div>
+    </div>
+
+<style>
+    .tabs { display:flex; gap:0; margin-bottom:1rem; border-radius:8px; overflow:hidden; border:1px solid #ddd; }
+    .tab-btn { flex:1; padding:0.75rem; border:none; background:#f5f5f5; cursor:pointer; font-size:0.95rem; transition:all 0.2s; }
+    .tab-btn.active { background:#2563eb; color:white; font-weight:600; }
+    .tab-btn:not(.active):hover { background:#e5e7eb; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+    .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
+    @media (max-width:768px) { .grid-2, .grid-3 { grid-template-columns:1fr; } }
+    .card { background:white; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.1); margin-bottom:1rem; }
+    .card-header { padding:1rem 1.25rem; border-bottom:1px solid #eee; }
+    .card-header h3 { margin:0; font-size:1rem; }
+    .card-body { padding:1.25rem; }
+    .form-group { margin-bottom:0.75rem; }
+    .form-group label { display:block; margin-bottom:0.35rem; font-size:0.85rem; font-weight:600; color:#374151; }
+    .form-control { width:100%; padding:0.5rem 0.75rem; border:1px solid #ddd; border-radius:6px; font-size:0.875rem; box-sizing:border-box; }
+    .form-control:focus { outline:none; border-color:#2563eb; box-shadow:0 0 0 2px rgba(37,99,235,0.15); }
+    .btn { padding:0.5rem 1rem; border-radius:6px; border:none; cursor:pointer; font-size:0.875rem; font-weight:500; transition:all 0.2s; }
+    .btn-primary { background:#2563eb; color:white; }
+    .btn-primary:hover { background:#1d4ed8; }
+    .btn-success { background:#16a34a; color:white; }
+    .btn-success:hover { background:#15803d; }
+    .btn-secondary { background:#6b7280; color:white; }
+    .btn-secondary:hover { background:#4b5563; }
+    .btn-info { background:#0891b2; color:white; }
+    .btn-info:hover { background:#0e7490; }
+    .btn-sm { padding:0.35rem 0.75rem; font-size:0.8rem; }
+    .btn-outline { background:transparent; border:1px solid #d1d5db; color:#374151; }
+    .btn-outline:hover { background:#f3f4f6; }
+    .table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    .table th, .table td { padding:0.6rem 0.75rem; text-align:left; border-bottom:1px solid #eee; }
+    .table th { background:#f9fafb; font-weight:600; color:#374151; }
+    .table tr:hover { background:#f9fafb; }
+    .badge { display:inline-block; padding:0.2rem 0.5rem; border-radius:4px; font-size:0.75rem; font-weight:600; }
+    .badge-success { background:#dcfce7; color:#166534; }
+    .badge-warning { background:#fef3c7; color:#92400e; }
+    .badge-danger { background:#fee2e2; color:#991b1b; }
+    .badge-info { background:#e0f2fe; color:#075985; }
+    .radio-label { display:flex; align-items:center; gap:0.35rem; font-size:0.875rem; cursor:pointer; }
+    .radio-label input[type="radio"] { margin:0; }
+    .modal-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); display:flex; align-items:center; justify-content:center; z-index:1000; }
+    .modal-content { background:white; border-radius:10px; padding:1.5rem; box-shadow:0 20px 60px rgba(0,0,0,0.2); width:90%; }
+    .modal-header { margin-bottom:0.75rem; }
+    .modal-header h3 { margin:0; font-size:1.1rem; }
+</style>
+
+<script>
+window.srv = {
+    tipoActual: 'agua',
+    lecturaEditandoId: null,
+    currentEdificioId: null,
+    diferenciaData: null,
+    serviciosConfig: null,
+    metodosCalculoEdificio: ['personas', 'superficie', 'prorrateo', 'consumo'],
+
+    async init() {
+        try {
+            this.currentEdificioId = (app.getEdificioActual() || {}).id || null;
+            const now = new Date();
+            $('#srv-periodo').val(now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0'));
+            this.cambiarModoMedidor();
+            if (this.currentEdificioId) {
+                $('#srv-content').show();
+                await this.cargarUnidades();
+                await this.cargarLecturas();
+                await this.cargarConfig();
+                this.actualizarTabsServicios();
+            }
+        } catch(e) {
+            console.error('Error en init:', e);
+            showToast('Error al inicializar: ' + e.message, 'error');
+        }
+    },
+
+
+
+    async cargarConfig() {
+        const edificioId = this.currentEdificioId;
+        if (!edificioId) return;
+        try {
+            const cfg = await api.servicios.getConfig(edificioId);
+            this.serviciosConfig = cfg.servicios || {};
+            this.metodosCalculoEdificio = cfg.metodos_calculo || ['personas', 'superficie', 'prorrateo', 'consumo'];
+            this.actualizarTabsServicios();
+            const metodoSv = (this.serviciosConfig[this.tipoActual] || {}).metodo || 'individual';
+            this.aplicarModoServicio(metodoSv);
+        } catch(e) { console.error('Error cargando config:', e); }
+    },
+
+    actualizarTabsServicios() {
+        if (!this.serviciosConfig) return;
+        Object.keys(this.serviciosConfig).forEach(tipo => {
+            const activo = this.serviciosConfig[tipo].activo !== false;
+            const $tab = $(`.tab-btn[data-tipo="${tipo}"]`);
+            if (activo) {
+                $tab.show();
+            } else {
+                $tab.hide();
+                if (this.tipoActual === tipo) {
+                    const firstActive = Object.keys(this.serviciosConfig).find(t => this.serviciosConfig[t].activo !== false);
+                    if (firstActive) this.cambiarTabulador(firstActive);
+                }
+            }
+        });
+    },
+
+    aplicarModoServicio(metodo) {
+        if (metodo === 'individual') {
+            $('input[name="srv-modo-medidor"][value="solo_individual"]').prop('checked', true).trigger('change');
+            $('input[name="srv-modo-medidor"][value="con_ajuste"]').closest('.radio-label').hide();
+            $('input[name="srv-modo-medidor"][value="solo_individual"]').closest('.radio-label').show();
+        } else {
+            $('input[name="srv-modo-medidor"][value="con_ajuste"]').prop('checked', true).trigger('change');
+            $('input[name="srv-modo-medidor"][value="solo_individual"]').closest('.radio-label').hide();
+            $('input[name="srv-modo-medidor"][value="con_ajuste"]').closest('.radio-label').show();
+        }
+        // Disable method select, servicios always use medidores_individuales
+        $('#srv-metodo').val('medidores_individuales');
+    },
+
+    async cargarUnidades() {
+        const edificioId = this.currentEdificioId;
+        if (!edificioId) { $('#srv-content').hide(); return; }
+        $('#srv-content').show();
+        this.resetFormulario();
+        await this.cargarUnidadesParticipacion();
+        this.actualizarVisibilidadMedidores();
+    },
+
+    async cargarUnidadesParticipacion() {
+        const edificioId = this.currentEdificioId;
+        if (!edificioId) return;
+        try {
+            const metodo = $('#srv-metodo').val();
+            const esIndividual = metodo === 'medidores_individuales';
+
+            if (esIndividual) {
+                $('#srv-participacion-individual').show();
+                $('#srv-participacion-prorrateo').hide();
+                return;
+            }
+            $('#srv-participacion-individual').hide();
+            $('#srv-participacion-prorrateo').show();
+
+            const unidades = await api.servicios.getUnidadesParaServicio(edificioId, this.tipoActual);
+            const $container = $('#srv-unidades-container');
+            if (!unidades.length) {
+                $container.html('<p style="color:#999;text-align:center;padding:1rem;">No hay unidades registradas</p>');
+                return;
+            }
+            const medFlag = 'TieneMedidor' + this.tipoActual.charAt(0).toUpperCase() + this.tipoActual.slice(1);
+            let html = '<table class="table"><thead><tr><th style="width:40px;"><input type="checkbox" id="srv-check-all" onchange="srv.toggleAllCheckbox(this)"></th><th>Unidad</th><th>Tipo</th><th>Medidor</th><th>Habitantes</th><th>Propietario</th></tr></thead><tbody>';
+            unidades.forEach(u => {
+                const tieneMed = u[medFlag];
+                const tieneMedidor = tieneMed ? '✅ Sí' : '❌ No';
+                const checked = u.ParticipaProrrateo ? 'checked' : '';
+                html += `<tr>
+                    <td><input type="checkbox" class="srv-check-unidad" data-unidad-id="${u.Id}" ${checked}></td>
+                    <td>${u.NombreUnidad || u.Tipo + ' #' + u.Id}</td>
+                    <td>${u.Tipo}</td>
+                    <td>${tieneMedidor}</td>
+                    <td>${u.NumHabitantes || 0}</td>
+                    <td>${u.Propietario || ''}</td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            $container.html(html);
+        } catch(e) { console.error('Error cargando unidades:', e); }
+    },
+
+    toggleAllCheckbox(el) {
+        $('.srv-check-unidad').prop('checked', $(el).prop('checked'));
+    },
+
+    marcarTodasParticipacion(marcar) {
+        $('.srv-check-unidad').prop('checked', marcar);
+        if ($('.srv-check-unidad').length === 0 && marcar) {
+            showToast('No hay unidades para marcar', 'warning');
+        }
+    },
+
+    async guardarParticipacion() {
+        const edificioId = this.currentEdificioId;
+        if (!edificioId) return;
+        const unidades = [];
+        $('.srv-check-unidad').each(function() {
+            unidades.push({
+                unidad_id: parseInt($(this).data('unidad-id')),
+                participa: $(this).prop('checked')
+            });
+        });
+        try {
+            await api.servicios.batchUpdateParticipacion({
+                edificio_id: edificioId,
+                tipo_servicio: this.tipoActual,
+                unidades: unidades
+            });
+            showToast('Participación guardada', 'success');
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    async resetParticipacion() {
+        if (!confirm('¿Restablecer valores por defecto? Todas las unidades volverán a participar en el prorrateo.')) return;
+        const edificioId = this.currentEdificioId;
+        if (!edificioId) return;
+        try {
+            await api.servicios.resetParticipacion(edificioId, this.tipoActual);
+            showToast('Participación restablecida a valores por defecto', 'success');
+            await this.cargarUnidadesParticipacion();
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    cambiarModoMedidor() {
+        const modo = $('input[name="srv-modo-medidor"]:checked').val();
+        if (modo === 'solo_individual') {
+            $('#srv-campos-generales .form-group').eq(0).hide();
+            $('#srv-campos-generales .form-group').eq(1).hide();
+            $('#srv-campos-generales .form-group').eq(2).hide();
+            $('#srv-info-sin-general').show();
+            $('#srv-tarifa-label').text('(auto-calc de lecturas individuales)');
+        } else {
+            $('#srv-campos-generales .form-group').eq(0).show();
+            $('#srv-campos-generales .form-group').eq(1).show();
+            $('#srv-campos-generales .form-group').eq(2).show();
+            $('#srv-info-sin-general').hide();
+            $('#srv-tarifa-label').text('Bs/m³');
+        }
+    },
+
+    cambiarTabulador(tipo) {
+        this.tipoActual = tipo;
+        $('.tab-btn').removeClass('active');
+        $(`.tab-btn[data-tipo="${tipo}"]`).addClass('active');
+        $('#srv-titulo-form').text('Registrar Lectura - ' + tipo.charAt(0).toUpperCase() + tipo.slice(1));
+        $('#srv-participacion-titulo').text(tipo.charAt(0).toUpperCase() + tipo.slice(1));
+        $('#srv-lecturas-titulo').text(tipo.charAt(0).toUpperCase() + tipo.slice(1));
+        this.resetFormulario();
+        this.cargarLecturas();
+        this.cargarUnidadesParticipacion();
+        $('#srv-card-cargos').hide();
+        $('#srv-btn-ver-cargos').hide();
+        this.actualizarVisibilidadMedidores();
+        if (this.serviciosConfig) {
+            const metodoSv = (this.serviciosConfig[tipo] || {}).metodo || 'individual';
+            this.aplicarModoServicio(metodoSv);
+        }
+    },
+
+    actualizarVisibilidadMedidores() {
+        this.cargarFormularioLecturasIndividuales();
+    },
+
+    async cargarFormularioLecturasIndividuales() {
+        const metodo = $('#srv-metodo').val();
+        if (metodo !== 'medidores_individuales') {
+            $('#srv-lecturas-individuales-container').html('<p style="color:#999;text-align:center;padding:1rem;">Seleccione "Medidores Individuales" como método de cargo para registrar lecturas por unidad.</p>');
+            $('#srv-card-lecturas-individuales').hide();
+            return;
+        }
+        $('#srv-card-lecturas-individuales').show();
+        const lecturaId = this.lecturaEditandoId;
+        if (!lecturaId) { $('#srv-lecturas-individuales-container').html('<p style="color:#999;text-align:center;padding:1rem;">Primero guarde la lectura del edificio arriba para habilitar las lecturas individuales.</p>'); return; }
+        const modo = $('input[name="srv-modo-medidor"]:checked').val();
+        try {
+            const unidades = await api.servicios.getLecturaUnidades(lecturaId);
+            if (!unidades.length) { $('#srv-lecturas-individuales-container').html('<p style="color:#999;text-align:center;padding:1rem;">No hay unidades en este edificio</p>'); return; }
+            const medFlag = 'TieneMedidor' + this.tipoActual.charAt(0).toUpperCase() + this.tipoActual.slice(1);
+            const conMedidor = unidades.filter(u => u[medFlag]);
+            if (!conMedidor.length) { $('#srv-lecturas-individuales-container').html('<p style="color:#999;text-align:center;padding:1rem;">No hay unidades con medidor individual</p>'); return; }
+
+            const singleFecha = conMedidor.reduce((prev, u) => u.FechaLecturaActual || prev, '');
+            let html = '<div style="margin-bottom:0.75rem;display:flex;align-items:center;gap:0.5rem;">';
+            html += '<label style="font-weight:600;white-space:nowrap;">Fecha de Lectura (todas las unidades):</label>';
+            html += `<input type="date" id="srv-fecha-lectura-unica" class="form-control" value="${singleFecha}" style="width:200px;" required>`;
+            html += ' <span style="color:#dc2626;font-size:0.8rem;">*</span>';
+            html += '</div>';
+            html += '<div style="overflow-x:auto;"><table class="table"><thead><tr><th>Unidad</th><th>Tipo</th><th>Fecha Ant.</th><th>Lect. Anterior</th><th>Lect. Actual</th><th>Consumo</th></tr></thead><tbody>';
+            conMedidor.forEach(u => {
+                const ant = u.LecturaAnterior;
+                const act = u.LecturaActual || '';
+                const tieneAnt = ant !== null && ant !== undefined;
+                const antVal = tieneAnt ? ant : '';
+                const fechaAnt = u.FechaLecturaAnterior || '—';
+                const readonlyAttr = tieneAnt ? 'readonly' : '';
+                const bgStyle = tieneAnt ? 'background:#eee;' : 'background:#fff;';
+                const placeholder = tieneAnt ? '' : 'placeholder="Inicial"';
+                html += `<tr class="lectura-individual-fila" data-unidad-id="${u.Id}">
+                    <td>${u.NombreUnidad || u.Tipo + ' #' + u.Id}</td>
+                    <td>${u.Tipo}</td>
+                    <td style="font-size:0.8rem;color:#64748b;">${fechaAnt}</td>
+                    <td><input type="number" step="0.01" min="0" class="form-control indiv-anterior" value="${antVal}" style="width:90px;${bgStyle}" ${readonlyAttr} ${placeholder}></td>
+                    <td><input type="number" step="0.01" min="0" class="form-control indiv-actual" value="${act}" style="width:90px;" onchange="srv.calcularConsumoIndividual(this)"></td>
+                    <td><span class="indiv-consumo" style="font-weight:bold;">${(act !== '' && tieneAnt) ? (parseFloat(act) - ant).toFixed(2) : ''}</span></td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            if (modo === 'solo_individual') {
+                html += '<div style="margin-top:0.75rem;padding:0.75rem;background:#f0fdf4;border-radius:6px;border:1px solid #bbf7d0;">';
+                html += '<strong>Resumen:</strong> Total Consumo: <span id="srv-resumen-consumo">0.00</span> m³ | Tarifa: <span id="srv-resumen-tarifa">—</span> Bs/m³';
+                html += '</div>';
+            }
+            $('#srv-lecturas-individuales-container').html(html);
+            if (modo === 'solo_individual') {
+                this.recalcularResumenIndividual();
+            }
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    recalcularResumenIndividual() {
+        let totalConsumo = 0;
+        $('#srv-lecturas-individuales-container .lectura-individual-fila').each(function() {
+            const antVal = $(this).find('.indiv-anterior').val();
+            const actVal = $(this).find('.indiv-actual').val();
+            if (antVal === '' || actVal === '') return;
+            const ant = parseFloat(antVal) || 0;
+            const act = parseFloat(actVal) || 0;
+            if (act >= ant) {
+                totalConsumo += act - ant;
+            }
+        });
+        const monto = parseFloat($('#srv-monto-total').val()) || 0;
+        $('#srv-resumen-consumo').text(totalConsumo.toFixed(2));
+        if (totalConsumo > 0 && monto > 0) {
+            const tarifa = monto / totalConsumo;
+            $('#srv-resumen-tarifa').text(tarifa.toFixed(4));
+            $('#srv-tarifa').val(tarifa.toFixed(4));
+        } else {
+            $('#srv-resumen-tarifa').text('—');
+            $('#srv-tarifa').val('');
+        }
+    },
+
+    calcularConsumoIndividual(el) {
+        const fila = $(el).closest('.lectura-individual-fila');
+        const antVal = fila.find('.indiv-anterior').val();
+        const actVal = fila.find('.indiv-actual').val();
+        if (antVal === '' || antVal === undefined || antVal === null || actVal === '' || actVal === undefined || actVal === null) {
+            fila.find('.indiv-consumo').text('');
+            return;
+        }
+        const ant = parseFloat(antVal) || 0;
+        const act = parseFloat(actVal) || 0;
+        if (act >= ant) {
+            fila.find('.indiv-consumo').text((act - ant).toFixed(2));
+        } else {
+            fila.find('.indiv-consumo').text('Error');
+        }
+        const modo = $('input[name="srv-modo-medidor"]:checked').val();
+        if (modo === 'solo_individual') {
+            this.recalcularResumenIndividual();
+        }
+    },
+
+    calcularConsumo() {
+        const anterior = parseFloat($('#srv-lectura-anterior').val()) || 0;
+        const actual = parseFloat($('#srv-lectura-actual').val()) || 0;
+        if (actual >= anterior) {
+            const consumo = actual - anterior;
+            $('#srv-consumo').val(consumo.toFixed(2));
+            this.calcularTarifa();
+        } else {
+            $('#srv-consumo').val('Error: Actual < Anterior');
+        }
+    },
+
+    calcularTarifa() {
+        const modo = $('input[name="srv-modo-medidor"]:checked').val();
+        if (modo === 'solo_individual') {
+            this.recalcularResumenIndividual();
+            return;
+        }
+        const consumo = parseFloat($('#srv-consumo').val()) || 0;
+        const monto = parseFloat($('#srv-monto-total').val()) || 0;
+        if (consumo > 0 && monto > 0) {
+            $('#srv-tarifa').val((monto / consumo).toFixed(4));
+        } else {
+            $('#srv-tarifa').val('');
+        }
+    },
+
+    async prefillerLecturaAnterior() {
+        const edificioId = this.currentEdificioId;
+        if (!edificioId) return;
+        try {
+            const lecturas = await api.servicios.listLecturas({
+                edificio_id: edificioId,
+                tipo_servicio: this.tipoActual,
+                limit: 1
+            });
+            if (lecturas && lecturas.length > 0) {
+                const ultima = lecturas[0];
+                if (ultima.LecturaActual && ultima.LecturaActual > 0) {
+                    $('#srv-lectura-anterior').val(ultima.LecturaActual);
+                    this.calcularConsumo();
+                }
+            }
+        } catch(e) { console.error('Error pre-fill lectura anterior:', e); }
+    },
+
+    resetFormulario(keepEditId) {
+        $('#srv-lectura-anterior, #srv-lectura-actual, #srv-monto-total').val('');
+        $('#srv-consumo, #srv-tarifa').val('');
+        $('input[name="srv-modo-medidor"][value="solo_individual"]').prop('checked', true);
+        this.cambiarModoMedidor();
+        if (!keepEditId) {
+            $('#srv-lectura-id-hidden').text('');
+            this.lecturaEditandoId = null;
+        }
+        $('#srv-metodo').val(this.tipoActual === 'agua' ? 'medidores_individuales' : 'prorrateo_unidades');
+        if (!keepEditId) {
+            this.prefillerLecturaAnterior();
+        }
+    },
+
+    async guardarLectura() {
+        const edificioId = this.currentEdificioId;
+        const periodo = $('#srv-periodo').val();
+        const montoTotal = parseFloat($('#srv-monto-total').val());
+        const metodo = $('#srv-metodo').val();
+        const modo = $('input[name="srv-modo-medidor"]:checked').val();
+
+        if (!edificioId || !periodo) { showToast('Seleccione edificio y periodo', 'error'); return; }
+        if (isNaN(montoTotal) || montoTotal <= 0) { showToast('Ingrese el monto total', 'error'); return; }
+
+        const tieneGeneral = modo !== 'solo_individual';
+        let lecturaAnterior, lecturaActual;
+        if (tieneGeneral) {
+            lecturaAnterior = parseFloat($('#srv-lectura-anterior').val());
+            lecturaActual = parseFloat($('#srv-lectura-actual').val());
+            if (isNaN(lecturaAnterior) || isNaN(lecturaActual)) { showToast('Ingrese ambas lecturas generales', 'error'); return; }
+        }
+
+        const data = {
+            edificio_id: edificioId,
+            tipo_servicio: this.tipoActual,
+            periodo: periodo,
+            lectura_anterior: tieneGeneral ? lecturaAnterior : null,
+            lectura_actual: tieneGeneral ? lecturaActual : null,
+            monto_total: montoTotal,
+            metodo_cargo: metodo
+        };
+
+        try {
+            const editId = this.lecturaEditandoId;
+            if (editId) {
+                const updData = {};
+                if (tieneGeneral) { updData.lectura_anterior = lecturaAnterior; updData.lectura_actual = lecturaActual; }
+                updData.monto_total = montoTotal;
+                updData.metodo_cargo = metodo;
+                await api.servicios.updateLectura(editId, updData);
+                showToast('Lectura actualizada', 'success');
+            } else {
+                const result = await api.servicios.createLectura(data);
+                showToast('Lectura registrada', 'success');
+                this.lecturaEditandoId = result.Id;
+                $('#srv-lectura-id-hidden').text(result.Id);
+            }
+            await this.cargarLecturas();
+            await this.cargarFormularioLecturasIndividuales();
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    async cargarLecturas() {
+        const edificioId = this.currentEdificioId;
+        if (!edificioId) return;
+        try {
+            const lecturas = await api.servicios.listLecturas({
+                edificio_id: edificioId,
+                tipo_servicio: this.tipoActual
+            });
+            const $tbody = $('#srv-tabla-lecturas tbody');
+            if (!lecturas.length) {
+                $tbody.html('<tr><td colspan="9" style="text-align:center;color:#999;">No hay lecturas registradas</td></tr>');
+                return;
+            }
+            const ultimoPeriodo = lecturas.reduce((max, l) => l.Periodo > max ? l.Periodo : max, '');
+            let html = '';
+            lecturas.forEach(l => {
+                const esUltimo = l.Periodo === ultimoPeriodo;
+                const rowStyle = esUltimo ? ' style="background:#e8f5e9;"' : '';
+                const estadoBadge = l.Estado === 'calculado'
+                    ? '<span class="badge badge-success">Calculado</span>'
+                    : '<span class="badge badge-warning">Pendiente</span>';
+                const metodoLabel = l.MetodoCargo === 'medidores_individuales' ? 'Med. Indiv.'
+                    : l.MetodoCargo === 'prorrateo_unidades' ? 'Prorrateo U.'
+                    : 'Por Personas';
+                html += `<tr${rowStyle}>
+                    <td>${l.Periodo}${esUltimo ? ' <span class="badge badge-success" style="font-size:0.65rem;vertical-align:middle;">Último</span>' : ''}</td>
+                    <td>${l.TipoServicio}</td>
+                    <td>${l.LecturaAnterior != null ? l.LecturaAnterior.toFixed(2) : '—'}</td>
+                    <td>${l.LecturaActual != null ? l.LecturaActual.toFixed(2) : '—'}</td>
+                    <td>${l.ConsumoTotal != null ? l.ConsumoTotal.toFixed(2) : '—'}</td>
+                    <td>${l.MontoTotal.toFixed(2)}</td>
+                    <td>${metodoLabel}</td>
+                    <td>${estadoBadge}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="srv.seleccionarLectura(${l.Id})" style="background:#2563eb;">🔍 Sel.</button>
+                        <button class="btn btn-sm btn-outline" onclick="srv.editarLectura(${l.Id})">✏️</button>
+                        <button class="btn btn-sm btn-outline" onclick="srv.verCargosLectura(${l.Id})">📋</button>
+                        <button class="btn btn-sm btn-outline" style="color:#dc2626;" onclick="srv.eliminarLectura(${l.Id})">🗑️</button>
+                    </td>
+                </tr>`;
+            });
+            $tbody.html(html);
+        } catch(e) { console.error('Error cargando lecturas:', e); }
+    },
+
+    async editarLectura(id) {
+        try {
+            let l = null;
+            if (api.servicios.getLectura) {
+                try { l = await api.servicios.getLectura(id); } catch(e) {}
+            }
+            if (!l) {
+                const lecturas = await api.servicios.listLecturas({ edificio_id: this.currentEdificioId });
+                l = lecturas.find(x => x.Id === id);
+                if (!l) { showToast('Lectura no encontrada', 'error'); return; }
+            }
+            this.lecturaEditandoId = id;
+            $('#srv-lectura-id-hidden').text(id);
+            $('#srv-lectura-anterior').val(l.LecturaAnterior || '');
+            $('#srv-lectura-actual').val(l.LecturaActual || '');
+            $('#srv-monto-total').val(l.MontoTotal);
+            $('#srv-consumo').val((l.ConsumoTotal || 0).toFixed(2));
+            $('#srv-tarifa').val(l.TarifaCalculada ? l.TarifaCalculada.toFixed(4) : '');
+            $('#srv-metodo').val(l.MetodoCargo);
+            const tieneGeneral = l.LecturaAnterior && l.LecturaActual;
+            if (tieneGeneral) {
+                $('input[name="srv-modo-medidor"][value="con_ajuste"]').prop('checked', true);
+            } else {
+                $('input[name="srv-modo-medidor"][value="solo_individual"]').prop('checked', true);
+            }
+            this.cambiarModoMedidor();
+            this.actualizarVisibilidadMedidores();
+            showToast('Editando lectura #' + id + ' - ' + l.TipoServicio, 'info');
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    async eliminarLectura(id) {
+        if (!confirm('¿Eliminar esta lectura?')) return;
+        try {
+            await api.servicios.deleteLectura(id);
+            showToast('Lectura eliminada', 'success');
+            this.cargarLecturas();
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    async verCargosLectura(lecturaId) {
+        try {
+            this.lecturaEditandoId = lecturaId;
+            const cargos = await api.servicios.getCargos(lecturaId);
+            this.mostrarTablaCargos(cargos, lecturaId);
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    async seleccionarLectura(id) {
+        this.lecturaEditandoId = id;
+        $('#srv-lectura-id-hidden').text(id);
+        try {
+            await this.cargarFormularioLecturasIndividuales();
+            showToast('Lectura #' + id + ' seleccionada', 'info');
+            $('#srv-card-lecturas-individuales')[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (e) {
+            showToast('Error al cargar lecturas individuales: ' + e.message, 'error');
+        }
+    },
+
+    async guardarLecturasIndividuales() {
+        const lecturaId = this.lecturaEditandoId;
+        if (!lecturaId) {
+            showToast('Primero guarde la lectura del edificio', 'warning');
+            return;
+        }
+        const fechaUnica = $('#srv-fecha-lectura-unica').val();
+        if (!fechaUnica) {
+            showToast('Debe ingresar la fecha de lectura', 'error');
+            $('#srv-fecha-lectura-unica')[0].focus();
+            return;
+        }
+        const data = [];
+        let hasError = false;
+        $('#srv-lecturas-individuales-container .lectura-individual-fila').each(function() {
+            const unidadId = parseInt($(this).data('unidad-id'));
+            const $antInput = $(this).find('.indiv-anterior');
+            const antVal = $antInput.val();
+            const actVal = $(this).find('.indiv-actual').val();
+            const esPrimeraVez = !$antInput.prop('readonly');
+            if (esPrimeraVez && (antVal === '' || antVal === undefined || antVal === null)) {
+                showToast('Complete la lectura anterior para la unidad #' + unidadId, 'error');
+                $antInput[0].focus();
+                hasError = true;
+                return false; // break
+            }
+            const ant = parseFloat(antVal) || 0;
+            const act = parseFloat(actVal) || 0;
+            if (act >= ant) {
+                data.push({ unidad_id: unidadId, lectura_anterior: ant, lectura_actual: act, fecha_lectura_actual: fechaUnica });
+            }
+        });
+        if (hasError) return;
+        if (!data.length) { showToast('No hay datos de lecturas individuales', 'warning'); return; }
+        try {
+            await api.servicios.saveLecturaUnidades(lecturaId, data);
+            showToast('Lecturas individuales guardadas', 'success');
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    async calcularCargos() {
+        const lecturaId = this.lecturaEditandoId;
+        if (!lecturaId) {
+            showToast('Primero seleccione o guarde una lectura del edificio', 'warning');
+            return;
+        }
+        const periodo = $('#srv-periodo').val();
+        const tipo = this.tipoActual;
+        if (!confirm(`¿Calcular cargos para ${tipo.toUpperCase()} - ${periodo}?`)) return;
+        try {
+            const result = await api.servicios.calcularCargos(lecturaId);
+            if (result.diferencia) {
+                this.diferenciaData = result;
+                $('#diferencia-info').html(
+                    `<strong>Diferencia detectada:</strong><br>` +
+                    `Consumo general del edificio: <strong>${result.consumo_general.toFixed(2)}</strong> m³<br>` +
+                    `Suma de consumos individuales: <strong>${result.total_consumo_unidades.toFixed(2)}</strong> m³<br>` +
+                    `Diferencia: <strong>${result.diferencia_m3.toFixed(2)}</strong> m³ = <strong>${result.diferencia_monto.toFixed(2)}</strong> Bs<br><br>` +
+                    `Seleccione el método de expensa para registrar esta diferencia como gasto común.`
+                );
+                // Filter methods by building's MetodosCalculo
+                const $diffMetodo = $('#diferencia-metodo');
+                $diffMetodo.find('option').each(function() {
+                    const val = $(this).val();
+                    $(this).toggle(srv.metodosCalculoEdificio.includes(val));
+                });
+                const firstVis = $diffMetodo.find('option:visible').first().val();
+                if (firstVis) $diffMetodo.val(firstVis);
+                $('#modal-diferencia-consumo').show();
+                return;
+            }
+            showToast(`Cargos calculados: ${result.unidades_cargadas} unidades`, 'success');
+            this.mostrarTablaCargos(result.cargos, lecturaId);
+            this.cargarLecturas();
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    cerrarModalDiferencia() {
+        $('#modal-diferencia-consumo').hide();
+        this.diferenciaData = null;
+    },
+
+    async aplicarDistribucionDiferencia() {
+        const data = this.diferenciaData;
+        if (!data) return;
+        const metodo = $('#diferencia-metodo').val();
+        const lecturaId = data.lectura_id;
+        $('#modal-diferencia-consumo').hide();
+        try {
+            const result = await api.request(`/servicios/lecturas/${lecturaId}/calcular`, {
+                method: 'POST',
+                body: JSON.stringify({ metodo_ajuste: metodo })
+            });
+            let msg = `Cargos calculados: ${result.unidades_cargadas} unidades`;
+            if (result.expensa_comun) {
+                msg += ` | Expensa "${result.expensa_comun.nombre}" generada (${result.expensa_comun.monto_total.toFixed(2)} Bs, método: ${result.expensa_comun.metodo})`;
+            }
+            showToast(msg, 'success');
+            this.mostrarTablaCargos(result.cargos, lecturaId);
+            this.cargarLecturas();
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+        this.diferenciaData = null;
+    },
+
+    mostrarTablaCargos(cargos, lecturaId) {
+        const $card = $('#srv-card-cargos');
+        const $tbody = $('#srv-tabla-cargos tbody');
+        $card.show();
+        $('#srv-btn-ver-cargos').show();
+
+        if (!cargos || !cargos.length) {
+            $tbody.html('<tr><td colspan="5" style="text-align:center;color:#999;">No hay cargos calculados</td></tr>');
+            return;
+        }
+
+        let html = '';
+        let seleccionados = 0;
+        cargos.forEach(c => {
+            const estadoBadge = c.EstadoPago === 'pagado'
+                ? '<span class="badge badge-success">Pagado</span>'
+                : '<span class="badge badge-warning">Pendiente</span>';
+            const disabled = c.EstadoPago === 'pagado' ? 'disabled' : '';
+            const checked = c.EstadoPago !== 'pagado' ? 'checked' : '';
+            if (c.EstadoPago !== 'pagado') seleccionados++;
+            html += `<tr>
+                <td>${c.NombreUnidad || c.UnidadTipo + ' #' + c.UnidadId}</td>
+                <td>${c.Propietario || ''}</td>
+                <td><strong>${c.MontoCargado.toFixed(2)} Bs</strong></td>
+                <td>${estadoBadge}</td>
+                <td>
+                    <input type="checkbox" class="srv-check-cargo" data-cargo-id="${c.Id}" ${checked} ${disabled}>
+                    ${c.EstadoPago !== 'pagado'
+                        ? `<button class="btn btn-sm btn-success" onclick="srv.pagarCargoIndividual(${c.Id})">💳 Pagar</button>`
+                        : `<span style="color:#16a34a;font-size:0.8rem;">✔ Pagado</span>`}
+                </td>
+            </tr>`;
+        });
+        $tbody.html(html);
+        $('#srv-pago-masivo-info').text(`${seleccionados} pendientes de pago`);
+    },
+
+    async pagarCargoIndividual(cargoId) {
+        const metodo = prompt('Método de pago (qr/efectivo/transferencia/cheque):', 'efectivo');
+        if (!metodo) return;
+        const hoy = new Date().toISOString().split('T')[0];
+        try {
+            const result = await api.servicios.pagarCargo(cargoId, { cargo_id: cargoId, metodo_pago: metodo, fecha_pago: hoy });
+            showToast('Pago registrado. Recibo: ' + result.numero_correlativo, 'success');
+            this.cargarCargos();
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    async pagarCargosSeleccionados() {
+        const selected = [];
+        $('.srv-check-cargo:checked').each(function() {
+            selected.push(parseInt($(this).data('cargo-id')));
+        });
+        if (!selected.length) { showToast('Seleccione al menos un cargo', 'warning'); return; }
+        if (!confirm(`¿Pagar ${selected.length} cargo(s) seleccionado(s)?`)) return;
+
+        const metodo = $('#srv-pago-masivo-metodo').val();
+        const hoy = new Date().toISOString().split('T')[0];
+        try {
+            const result = await api.servicios.pagarCargosMultiples({
+                cargo_ids: selected,
+                metodo_pago: metodo,
+                fecha_pago: hoy
+            });
+            const ok = result.resultados.filter(r => r.success).length;
+            const fail = result.resultados.filter(r => !r.success).length;
+            showToast(`${ok} pagado(s), ${fail} error(es)`, fail > 0 ? 'warning' : 'success');
+            this.cargarCargos();
+        } catch(e) { showToast('Error: ' + e.message, 'error'); }
+    },
+
+    async cargarCargos() {
+        const lecturaId = this.lecturaEditandoId;
+        if (!lecturaId) return;
+        await this.verCargosLectura(lecturaId);
+    }
+};
+
+$(function() {
+    $('#srv-metodo').on('change', function() {
+        srv.cargarUnidadesParticipacion();
+        srv.actualizarVisibilidadMedidores();
+    });
+    srv.init();
+});
+</script>

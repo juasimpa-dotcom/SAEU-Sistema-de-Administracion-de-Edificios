@@ -1,0 +1,94 @@
+<div class="card">
+    <h2>Dashboard</h2>
+    <p class="text-muted" style="margin-top:0.5rem;" id="dash-subtitle">Bienvenido al Sistema de Administración de Edificios.</p>
+</div>
+
+<!-- Administrador / Master -->
+<div data-role="admin">
+    <div class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-emoji">🏢</div>
+            <div class="stat-value" id="dash-edificios">-</div>
+            <div class="stat-label">Edificios</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">🏠</div>
+            <div class="stat-value" id="dash-unidades">-</div>
+            <div class="stat-label">Unidades</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">👤</div>
+            <div class="stat-value" id="dash-propietarios">-</div>
+            <div class="stat-label">Propietarios</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">👥</div>
+            <div class="stat-value" id="dash-inquilinos">-</div>
+            <div class="stat-label">Inquilinos</div>
+        </div>
+    </div>
+    <div class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-emoji">📊</div>
+            <div class="stat-value" style="color:var(--clay-primary)" id="dash-ocupacion">-</div>
+            <div class="stat-label">Ocupación</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">🟢</div>
+            <div class="stat-value" style="color:var(--clay-success)" id="dash-disponibles">-</div>
+            <div class="stat-label">Disponibles</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">💳</div>
+            <div class="stat-value" style="color:var(--clay-warning)" id="dash-pendientes">-</div>
+            <div class="stat-label">Pendientes</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">⚠️</div>
+            <div class="stat-value" style="color:var(--clay-danger)" id="dash-mora">-</div>
+            <div class="stat-label">En mora</div>
+        </div>
+    </div>
+</div>
+
+<!-- Propietario -->
+<div data-role="propietario">
+    <div class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-emoji">🏠</div>
+            <div class="stat-value" id="dash-mis-unidades">-</div>
+            <div class="stat-label">Mis Unidades</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">💳</div>
+            <div class="stat-value" style="color:var(--clay-success)" id="dash-mis-pagos">-</div>
+            <div class="stat-label">Mis Pagos</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">💰</div>
+            <div class="stat-value" style="color:var(--clay-danger)" id="dash-mis-deuda">-</div>
+            <div class="stat-label">Deuda total</div>
+        </div>
+    </div>
+</div>
+
+<!-- Inquilino -->
+<div data-role="inquilino">
+    <div class="stat-grid">
+        <div class="card stat-card">
+            <div class="stat-emoji">📋</div>
+            <div class="stat-value" style="color:var(--clay-primary)" id="dash-contrato">-</div>
+            <div class="stat-label">Estado Contrato</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">💰</div>
+            <div class="stat-value" style="color:var(--clay-danger)" id="dash-mi-deuda">-</div>
+            <div class="stat-label">Deuda pendiente</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-emoji">📄</div>
+            <div class="stat-value" style="color:var(--clay-success)" id="dash-mi-ultimo-pago">-</div>
+            <div class="stat-label">Último pago</div>
+        </div>
+    </div>
+</div>

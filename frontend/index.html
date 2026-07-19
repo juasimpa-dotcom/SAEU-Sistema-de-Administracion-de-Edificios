@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAEU - Acceso</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='28' font-size='28'>🏢</text></svg>">
+    <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Login -->
+        <section id="login-section" class="container">
+            <div class="login-box">
+                <h1>🏢 SAEU</h1>
+                <p>Sistema de Administración de Edificios</p>
+                <form id="login-form">
+                    <input type="text" id="username" placeholder="Usuario" required>
+                    <input type="password" id="password" placeholder="Contraseña" required>
+                    <button type="submit">Ingresar</button>
+                </form>
+                <div id="login-error" class="error"></div>
+            </div>
+        </section>
+
+        <!-- Dashboard (oculto hasta login) -->
+        <section id="dashboard-section" class="hidden">
+            <div id="sidebar-overlay" class="sidebar-overlay"></div>
+            <nav class="navbar">
+                <div class="nav-brand">
+                    <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Menú">☰</button>
+                    SAEU
+                </div>
+                <div id="nav-info">
+                    <span id="nav-edificio-label" style="display:none;"></span>
+                </div>
+                <div class="nav-user">
+                    <span id="user-name"></span>
+                    <span id="user-rol" class="badge"></span>
+                    <button id="btn-admin-edificios" class="btn-sm" style="display:none;">Administrar Edificios</button>
+                    <button id="logout-btn">Salir</button>
+                </div>
+            </nav>
+            <div class="main-content">
+                <aside class="sidebar">
+                    <ul id="menu">
+                        <!-- Menú dinámico según rol -->
+                    </ul>
+                </aside>
+                <main id="content-area">
+                    <!-- Contenido cargado dinámicamente -->
+                </main>
+            </div>
+            <footer class="dash-footer">
+                <strong>Omnix</strong> — Soluciones para todo &nbsp;|&nbsp; &copy; 2026 Omnix. Todos los derechos reservados.
+            </footer>
+        </section>
+    </div>
+
+    <!-- Modal Seleccion de Edificio -->
+    <div id="modal-seleccionar-edificio" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content" style="max-width:420px">
+            <div class="modal-header">
+                <h3>Seleccionar Edificio</h3>
+            </div>
+            <div style="padding:1.5rem">
+                <p style="color:#64748b;margin-bottom:1rem;">Seleccione el edificio que desea administrar:</p>
+                <div id="lista-edificios-modal" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
+                <button id="btn-saltar-edificio" class="btn-cancel" style="width:100%;margin-top:1rem;text-align:center;">Saltar - Ver todos</button>
+                <button id="btn-crear-edificio" class="btn-primary" style="width:100%;margin-top:0.5rem;text-align:center;">+ Crear Nuevo Edificio</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal WhatsApp Compartido -->
+    <!-- Contact prompt: shown BEFORE the main modal when both owner and tenant exist -->
+    <div id="wa-contact-prompt" class="modal hidden">
+        <div class="modal-backdrop" onclick="cerrarSeleccionContacto()"></div>
+        <div class="modal-content" style="max-width:400px">
+            <div class="modal-header">
+                <h3>📱 Seleccionar destinatario</h3>
+                <button class="modal-close" onclick="cerrarSeleccionContacto()">&times;</button>
+            </div>
+            <div style="padding:1.5rem;text-align:center">
+                <p id="wa-prompt-unidad" style="margin-bottom:0.5rem;font-size:0.85rem;color:#64748b"></p>
+                <p style="margin-bottom:1.25rem;font-size:0.95rem;color:#475569">¿A quién desea enviar el mensaje?</p>
+                <div style="display:flex;gap:0.75rem;justify-content:center">
+                    <button id="wa-pick-propietario" class="btn-primary" style="padding:0.5rem 1rem;font-size:0.85rem"></button>
+                    <button id="wa-pick-inquilino" class="btn-primary" style="background:#0891b2;padding:0.5rem 1rem;font-size:0.85rem"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-whatsapp" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content" style="max-width:560px">
+            <div class="modal-header">
+                <h3>📱 Enviar WhatsApp — <span id="wa-unidad-label"></span></h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="form-whatsapp">
+                <input type="hidden" id="wa-unidad-id">
+                <input type="hidden" id="wa-edificio-id">
+                <input type="hidden" id="wa-contacto">
+                <input type="hidden" id="wa-nombre-contacto">
+                <input type="hidden" id="wa-inquilino-contacto">
+                <input type="hidden" id="wa-propietario-contacto">
+
+                <div class="form-group">
+                    <label>Tipo de mensaje</label>
+                    <select id="wa-tipo" required>
+                        <option value="">Seleccionar...</option>
+                        <option value="recordatorio">Recordatorio de Pago</option>
+                        <option value="deuda">Deuda Pendiente</option>
+                        <option value="cargo">Cargo Registrado</option>
+                        <option value="recibo">Recibo Disponible</option>
+                        <option value="personalizado">Mensaje Personalizado</option>
+                    </select>
+                </div>
+
+                <!-- Recordatorio de Pago / Estado de Cuenta -->
+                <div id="wa-section-recordatorio" class="wa-section hidden">
+                    <div class="form-group">
+                        <label>Periodo</label>
+                        <select id="wa-recordatorio-periodo" class="wa-dependent"><option value="">Seleccione...</option></select>
+                    </div>
+                    <div id="wa-recordatorio-aviso" style="font-size:0.8rem;color:#64748b;margin-top:-0.5rem;margin-bottom:0.75rem">
+                        Se mostrarán todos los conceptos pendientes del periodo seleccionado
+                    </div>
+                </div>
+
+                <!-- Deuda Pendiente -->
+                <div id="wa-section-deuda" class="wa-section hidden">
+                    <div id="wa-deuda-resumen"></div>
+                </div>
+
+                <!-- Cargo Registrado -->
+                <div id="wa-section-cargo" class="wa-section hidden">
+                    <div class="form-group">
+                        <label>Seleccionar cargos</label>
+                        <div id="wa-cargo-checkbox-container" class="wa-dependent">
+                            <div id="wa-cargo-list"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recibo Disponible -->
+                <div id="wa-section-recibo" class="wa-section hidden">
+                    <div class="form-group">
+                        <label>Seleccionar recibo</label>
+                        <select id="wa-recibo-select" class="wa-dependent"><option value="">Seleccione...</option></select>
+                    </div>
+                </div>
+
+                <!-- Mensaje Personalizado -->
+                <div id="wa-section-personalizado" class="wa-section hidden">
+                    <div class="form-group">
+                        <label>Escriba su mensaje</label>
+                        <textarea id="wa-personalizado-texto" class="wa-dependent" rows="4" placeholder="Escriba el mensaje..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Vista previa -->
+                <div class="form-group" id="wa-preview-group" style="display:none">
+                    <label>Vista previa del mensaje</label>
+                    <div id="wa-preview" style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:0.75rem;font-size:0.85rem;white-space:pre-wrap;color:#333"></div>
+                </div>
+
+                <div id="wa-form-error" class="error" style="margin-top:0.75rem;"></div>
+
+                <div style="display:flex;justify-content:flex-end;gap:0.5rem;margin-top:1rem">
+                    <button type="button" class="btn-cancel" id="btn-cancel-whatsapp">Cancelar</button>
+                    <button type="submit" class="btn-primary" style="background:#25d366" id="btn-enviar-whatsapp">📤 Abrir WhatsApp</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="/assets/js/api.js?v=20260610"></script>
+    <script src="/assets/js/auth.js?v=20260610"></script>
+    <script src="/assets/js/utils.js?v=20260610"></script>
+    <script src="/assets/js/whatsapp-modal.js?v=20260610"></script>
+    <script src="/assets/js/app.js?v=20260610"></script>
+</body>
+</html>

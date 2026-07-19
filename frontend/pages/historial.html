@@ -1,0 +1,400 @@
+<div class="page-header">
+    <h2>📋 Historial</h2>
+    <p style="color:#64748b;margin:0;">Estado de cuenta, morosidad y pagos</p>
+</div>
+
+<style>
+    .tab-btn { flex:1; padding:0.75rem; border:none; background:#f5f5f5; cursor:pointer; font-size:0.95rem; transition:all 0.2s; border-radius:8px 8px 0 0; }
+    .tab-btn.tab-active { background:#2563eb; color:white; font-weight:600; }
+    .tab-btn:not(.tab-active):hover { background:#e5e7eb; }
+    .tab-panel.hidden { display:none; }
+    .card-mini { padding:0.5rem 1rem; border-radius:8px; font-size:0.875rem; font-weight:500; white-space:nowrap; }
+    .hist-table { width:100%; border-collapse:collapse; font-size:0.85rem; }
+    .hist-table th { background:#f1f5f9; padding:0.6rem 0.5rem; text-align:left; font-weight:600; border-bottom:2px solid #e2e8f0; white-space:nowrap; }
+    .hist-table td { padding:0.5rem; border-bottom:1px solid #e2e8f0; }
+    .hist-table tr:hover td { background:#f8fafc; }
+    .hist-table .cargo { color:#dc2626; }
+    .hist-table .pago { color:#16a34a; }
+    .badge-estado { display:inline-block; padding:0.15rem 0.5rem; border-radius:999px; font-size:0.75rem; font-weight:500; }
+    .badge-pendiente { background:#fef9c3; color:#854d0e; }
+    .badge-pagado { background:#dcfce7; color:#166534; }
+    .badge-mora { background:#fecaca; color:#991b1b; }
+    .w-unit { min-width:120px; }
+    .w-type { width:90px; }
+    .w-concept { min-width:150px; }
+    .w-period { width:95px; }
+    .w-monto { width:110px; text-align:right; }
+    .w-status { width:90px; }
+    .w-signo { width:75px; text-align:center; }
+    .hist-table tr { page-break-inside: avoid; break-inside: avoid; }
+    @media print {
+        body * { visibility:hidden; }
+        .print-area, .print-area * { visibility:visible; }
+        .print-area { position:absolute; left:0; top:0; width:100%; }
+        .no-print { display:none !important; }
+        .hist-table th { background:#f1f5f9 !important; -webkit-print-color-adjust:exact; }
+        .badge-estado { -webkit-print-color-adjust:exact; }
+    }
+</style>
+
+<div class="no-print" style="background:#fff;border-radius:12px;padding:1.25rem;margin-bottom:1.25rem;border:1px solid #e2e8f0;">
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end;">
+        <div class="form-group" style="min-width:220px;flex:1;">
+            <label>Unidad / Combo</label>
+            <select id="hist-unidad" class="form-control">
+                <option value="">Todas las unidades</option>
+            </select>
+        </div>
+        <div class="form-group" style="min-width:160px;flex:1;">
+            <label>Período desde</label>
+            <input type="month" id="hist-periodo-desde" class="form-control">
+        </div>
+        <div class="form-group" style="min-width:160px;flex:1;">
+            <label>Período hasta</label>
+            <input type="month" id="hist-periodo-hasta" class="form-control">
+        </div>
+        <div style="min-width:200px;flex:1;display:flex;gap:0.5rem;align-self:flex-end;">
+            <button class="btn-primary" onclick="hist.cargar()">🔍 Buscar</button>
+            <button class="btn-secondary" onclick="hist.resetFiltros()">🔄 Limpiar</button>
+        </div>
+    </div>
+</div>
+
+<div style="display:flex;gap:0.25rem;margin-bottom:1rem;border-bottom:2px solid #e2e8f0;" class="no-print">
+    <button class="tab-btn tab-active" data-tab="estado-cuenta" onclick="hist.cambiarTab('estado-cuenta')">📊 Estado de Cuenta</button>
+    <button class="tab-btn" data-tab="morosidad" onclick="hist.cambiarTab('morosidad')">⚠️ Morosidad</button>
+    <button class="tab-btn" data-tab="pagos" onclick="hist.cambiarTab('pagos')">💳 Pagos</button>
+</div>
+
+<div id="tab-estado-cuenta" class="tab-panel">
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+        <div id="hist-ec-resumen" style="display:flex;gap:0.5rem;flex-wrap:wrap;"></div>
+        <div style="display:flex;gap:0.5rem;" class="no-print">
+            <button class="btn-primary" style="background:#16a34a;padding:0.35rem 0.75rem;font-size:0.8rem;" onclick="hist.exportar('csv','ec')">📄 CSV</button>
+            <button class="btn-primary" style="background:#dc2626;padding:0.35rem 0.75rem;font-size:0.8rem;" onclick="hist.exportar('pdf','ec')">📕 PDF</button>
+        </div>
+    </div>
+    <div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow-x:auto;" class="print-area" id="print-ec">
+        <table class="hist-table">
+            <thead>
+                <tr>
+                    <th class="w-unit">Unidad</th>
+                    <th class="w-type">Tipo</th>
+                    <th class="w-signo">Tipo Mov.</th>
+                    <th class="w-concept">Concepto</th>
+                    <th class="w-period">Período</th>
+                    <th class="w-monto">Monto</th>
+                    <th class="w-status">Estado</th>
+                </tr>
+            </thead>
+            <tbody id="hist-ec-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="tab-morosidad" class="tab-panel hidden">
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+        <div id="hist-mor-resumen" style="display:flex;gap:0.5rem;flex-wrap:wrap;"></div>
+        <div style="display:flex;gap:0.5rem;" class="no-print">
+            <button class="btn-primary" style="background:#16a34a;padding:0.35rem 0.75rem;font-size:0.8rem;" onclick="hist.exportar('csv','mor')">📄 CSV</button>
+            <button class="btn-primary" style="background:#dc2626;padding:0.35rem 0.75rem;font-size:0.8rem;" onclick="hist.exportar('pdf','mor')">📕 PDF</button>
+        </div>
+    </div>
+    <div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow-x:auto;" class="print-area" id="print-mor">
+        <table class="hist-table">
+            <thead><tr><th class="w-unit">Unidad</th><th>Propietario</th><th class="w-concept">Concepto</th><th class="w-period">Período</th><th class="w-monto">Monto</th><th class="w-period">Vencimiento</th></tr></thead>
+            <tbody id="hist-mor-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="tab-pagos" class="tab-panel hidden">
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+        <div id="hist-pag-resumen" style="display:flex;gap:0.5rem;flex-wrap:wrap;"></div>
+        <div style="display:flex;gap:0.5rem;" class="no-print">
+            <button class="btn-primary" style="background:#16a34a;padding:0.35rem 0.75rem;font-size:0.8rem;" onclick="hist.exportar('csv','pag')">📄 CSV</button>
+            <button class="btn-primary" style="background:#dc2626;padding:0.35rem 0.75rem;font-size:0.8rem;" onclick="hist.exportar('pdf','pag')">📕 PDF</button>
+        </div>
+    </div>
+    <div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow-x:auto;" class="print-area" id="print-pag">
+        <table class="hist-table">
+            <thead><tr><th class="w-unit">Unidad</th><th>Propietario</th><th class="w-concept">Concepto</th><th class="w-monto">Monto</th><th>Método</th><th class="w-period">Fecha</th><th class="w-period">Período</th></tr></thead>
+            <tbody id="hist-pag-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+$(function() {
+    window.hist = {
+        _unidadFiltro: '',
+
+        init() {
+            this._poblarUnidadCombo();
+            this.cargar();
+        },
+
+        async _poblarUnidadCombo() {
+            const eActual = app.getEdificioActual();
+            if (!eActual) return;
+            const currentUser = typeof auth !== 'undefined' && auth.getCurrentUser ? auth.getCurrentUser() : null;
+            const isAdmin = currentUser && (currentUser.rol === 'master' || currentUser.rol === 'administrador');
+            try {
+                const unidades = isAdmin
+                    ? await api.getUnidades({ edificio_id: eActual.id })
+                    : (window.allUnidades && window.allUnidades.length ? window.allUnidades : await api.getUnidades({}));
+                let opt = '<option value="">Todas las unidades</option>';
+                opt += '<option value="__sep__" disabled style="font-weight:700;background:#f1f5f9">— UNIDADES SUELTAS —</option>';
+                unidades.forEach(function(u) {
+                    if (!u.ComboId) {
+                        opt += '<option value="u'+u.Id+'">'+(u.NombreUnidad || '#'+u.Id)+' - '+u.Tipo+(u.PropietarioNombre ? ' ('+u.PropietarioNombre+')' : '')+'</option>';
+                    }
+                });
+                try {
+                    const combos = await api.request('/unidades/combos?edificio_id=' + eActual.id);
+                    if (combos && combos.length) {
+                        opt += '<option value="__sep__" disabled style="font-weight:700;background:#f1f5f9">— COMBOS —</option>';
+                        combos.forEach(function(c) {
+                            const labels = c.unidades.map(function(u) { return u.nombre + ' (' + u.tipo + ')'; }).join(' + ');
+                            opt += '<option value="c'+c.combo_id+'">'+c.nombre+' ('+labels+')</option>';
+                        });
+                    }
+                } catch(e) {}
+                $('#hist-unidad').html(opt);
+            } catch(e) {}
+        },
+
+        _getFiltroUnidad() {
+            const v = $('#hist-unidad').val();
+            if (!v) return {};
+            if (v.startsWith('c')) return { combo_id: parseInt(v.substring(1)) };
+            if (v.startsWith('u')) return { unidad_id: parseInt(v.substring(1)) };
+            return {};
+        },
+
+        async cargar() {
+            const eActual = app.getEdificioActual();
+            if (!eActual) { showToast('No hay edificio seleccionado', 'warning'); return; }
+            this._unidadFiltro = $('#hist-unidad').val();
+
+            const base = { edificio_id: eActual.id, ...this._getFiltroUnidad() };
+            const pd = $('#hist-periodo-desde').val();
+            const ph = $('#hist-periodo-hasta').val();
+            if (pd) base.periodo_desde = pd;
+            if (ph) base.periodo_hasta = ph;
+
+            await this.cargarEstadoCuenta(base);
+            await this.cargarMorosidad(base);
+            await this.cargarPagos(base);
+        },
+
+        async cargarEstadoCuenta(params) {
+            try {
+                const r = await api.historial.transacciones(params);
+                this._renderResumenEC(r);
+                this._renderTablaEC(r.unidades || []);
+            } catch (e) {
+                showToast('Error al cargar estado de cuenta: ' + e.message, 'error');
+            }
+        },
+
+        _renderResumenEC(r) {
+            $('#hist-ec-resumen').html(`
+                <div class="card-mini" style="background:#fef2f2;">💰 Cargos: Bs ${(r.total_cargos || 0).toLocaleString('es-BO', {minimumFractionDigits: 2})}</div>
+                <div class="card-mini" style="background:#f0fdf4;">💳 Pagos: Bs ${(r.total_pagos || 0).toLocaleString('es-BO', {minimumFractionDigits: 2})}</div>
+                <div class="card-mini" style="background:${r.balance > 0 ? '#fefce8' : '#f0fdf4'};">⚖️ Balance: Bs ${(r.balance || 0).toLocaleString('es-BO', {minimumFractionDigits: 2})}</div>
+                <div class="card-mini" style="background:#f8fafc;">📄 Transacciones: ${(r.unidades || []).length}</div>
+            `);
+        },
+
+        _renderTablaEC(trans) {
+            if (!trans.length) {
+                $('#hist-ec-body').html('<tr><td colspan="7" class="empty">Sin transacciones para los filtros seleccionados</td></tr>');
+                return;
+            }
+            let html = '';
+            trans.forEach(t => {
+                const cls = t.Signo === 'cargo' ? 'cargo' : 'pago';
+                const signoLabel = t.Signo === 'cargo' ? '💰 Cargo' : '💳 Pago';
+                const estadoHtml = t.Signo === 'pago'
+                    ? '<span class="badge-estado badge-pagado">Pagado</span>'
+                    : t.Estado === 'pendiente'
+                        ? '<span class="badge-estado badge-pendiente">Pendiente</span>'
+                        : '<span class="badge-estado badge-pagado">'+t.Estado+'</span>';
+                html += `<tr>
+                    <td class="w-unit">${t.NombreUnidad}</td>
+                    <td class="w-type">${t.TipoUnidad || '—'}</td>
+                    <td class="w-signo ${cls}">${signoLabel}</td>
+                    <td class="w-concept">${t.Concepto}</td>
+                    <td class="w-period">${t.Periodo}</td>
+                    <td class="w-monto ${cls}">${t.Signo === 'cargo' ? '' : '-'}Bs ${t.Monto.toLocaleString('es-BO', {minimumFractionDigits: 2})}</td>
+                    <td class="w-status">${estadoHtml}</td>
+                </tr>`;
+            });
+            $('#hist-ec-body').html(html);
+        },
+
+        async cargarMorosidad(baseParams) {
+            try {
+                const fecha = new Date().toISOString().split('T')[0];
+                const params = { ...baseParams, fecha_corte: fecha };
+                const r = await api.historial.morosidad(params);
+                this._renderResumenMor(r);
+                this._renderTablaMor(r.detalles || []);
+            } catch (e) {
+                showToast('Error al cargar morosidad: ' + e.message, 'error');
+            }
+        },
+
+        _renderResumenMor(r) {
+            $('#hist-mor-resumen').html(`
+                <div class="card-mini" style="background:#fef2f2;">🔴 Adeudado: Bs ${(r.total_adeudado || 0).toLocaleString('es-BO', {minimumFractionDigits: 2})}</div>
+                <div class="card-mini" style="background:#fef2f2;">🏠 Unidades: ${r.cantidad_unidades_mora || 0}</div>
+                <div class="card-mini" style="background:#fef2f2;">📄 Cargos: ${r.cantidad_cargos_mora || 0}</div>
+            `);
+        },
+
+        _renderTablaMor(detalles) {
+            if (!detalles.length) {
+                $('#hist-mor-body').html('<tr><td colspan="6" class="empty">Sin morosidad</td></tr>');
+                return;
+            }
+            const tipos = { expensa: 'Expensa', cargo_extra: 'Cargo Extra', servicio: 'Servicio' };
+            let html = '';
+            detalles.forEach(d => {
+                html += `<tr>
+                    <td>${d.NombreUnidad || ('#' + d.UnidadId)}</td>
+                    <td>${d.Propietario || '—'}</td>
+                    <td>${tipos[d.TipoDeuda] || d.TipoDeuda}</td>
+                    <td>${d.Periodo}</td>
+                    <td class="w-monto">Bs ${(d.Monto || 0).toLocaleString('es-BO', {minimumFractionDigits: 2})}</td>
+                    <td>${d.FechaVencimiento || '—'}</td>
+                </tr>`;
+            });
+            $('#hist-mor-body').html(html);
+        },
+
+        async cargarPagos(baseParams) {
+            try {
+                const params = { edificio_id: baseParams.edificio_id };
+                if (baseParams.unidad_id) params.unidad_id = baseParams.unidad_id;
+                const pd = $('#hist-periodo-desde').val();
+                if (pd) params.periodo = pd;
+
+                const pagos = await api.pagos.listar(params);
+                this._renderResumenPag(pagos);
+                this._renderTablaPag(pagos);
+            } catch (e) {
+                showToast('Error al cargar pagos: ' + e.message, 'error');
+            }
+        },
+
+        _renderResumenPag(pagos) {
+            const total = pagos.reduce((s, p) => s + (p.MontoPagado || 0), 0);
+            $('#hist-pag-resumen').html(`
+                <div class="card-mini" style="background:#f0fdf4;">📄 Pagos: ${pagos.length}</div>
+                <div class="card-mini" style="background:#f0fdf4;">💰 Total: Bs ${total.toLocaleString('es-BO', {minimumFractionDigits: 2})}</div>
+            `);
+        },
+
+        _renderTablaPag(pagos) {
+            if (!pagos || !pagos.length) {
+                $('#hist-pag-body').html('<tr><td colspan="7" class="empty">Sin pagos registrados</td></tr>');
+                return;
+            }
+            let html = '';
+            pagos.forEach(p => {
+                html += `<tr>
+                    <td>${p.NombreUnidad || '#' + p.UnidadId}</td>
+                    <td>${p.Propietario || '—'}</td>
+                    <td>${p.ConceptoLabel || p.ConceptoTipo || '—'}</td>
+                    <td class="w-monto">Bs ${(p.MontoPagado || 0).toLocaleString('es-BO', {minimumFractionDigits: 2})}</td>
+                    <td>${p.MetodoPago || '—'}</td>
+                    <td>${p.FechaAuditoria ? new Date(p.FechaAuditoria).toLocaleDateString() : '—'}</td>
+                    <td>${p.PeriodoAplicacion || '—'}</td>
+                </tr>`;
+            });
+            $('#hist-pag-body').html(html);
+        },
+
+        exportar(formato, tab) {
+            const id = tab === 'ec' ? 'print-ec' : tab === 'mor' ? 'print-mor' : 'print-pag';
+            if (formato === 'csv') {
+                this._exportarCSV(id, tab);
+            } else {
+                this._exportarPDF(id);
+            }
+        },
+
+        _exportarCSV(printId, tab) {
+            const $table = $('#' + printId + ' table');
+            if (!$table.length) return;
+            const rows = [];
+            $table.find('thead tr th').each(function() { /* skip header for now */ });
+            $table.find('tbody tr').each(function() {
+                const row = [];
+                $(this).find('td').each(function() {
+                    row.push('"' + $(this).text().trim().replace(/"/g, '""') + '"');
+                });
+                if (row.length) rows.push(row.join(','));
+            });
+            if (!rows.length) { showToast('No hay datos para exportar', 'warning'); return; }
+
+            // Build header
+            const headers = [];
+            $table.find('thead tr th').each(function() {
+                headers.push('"' + $(this).text().trim().replace(/"/g, '""') + '"');
+            });
+            const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'historial_' + tab + '_' + new Date().toISOString().slice(0,10) + '.csv';
+            document.body.appendChild(a); a.click();
+            document.body.removeChild(a);
+            showToast('CSV descargado', 'success');
+        },
+
+        _exportarPDF(printId) {
+            var element = document.getElementById(printId);
+            if (!element) { showToast('No hay datos para exportar', 'warning'); return; }
+            var opt = {
+                margin: [0.4, 0.4, 0.7, 0.4],
+                filename: 'historial_' + new Date().toISOString().slice(0,10) + '.pdf',
+                image: { type: 'jpeg', quality: 0.95 },
+                html2canvas: { scale: 2, useCORS: true, logging: false },
+                jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' },
+                pagebreak: { mode: ['css', 'legacy'] }
+            };
+            html2pdf().set(opt).from(element).toPdf().get('pdf').then(function(pdf) {
+                var totalPages = pdf.internal.getNumberOfPages();
+                for (var i = 1; i <= totalPages; i++) {
+                    pdf.setPage(i);
+                    pdf.setFontSize(7);
+                    pdf.setTextColor(150, 150, 150);
+                    pdf.text('Omnix — Soluciones para todo | © 2026 Omnix. Todos los derechos reservados.',
+                             pdf.internal.pageSize.getWidth() / 2, pdf.internal.pageSize.getHeight() - 0.25,
+                             { align: 'center' });
+                }
+            }).save();
+        },
+
+        cambiarTab(tab) {
+            $('.tab-btn').removeClass('tab-active');
+            $(`.tab-btn[data-tab="${tab}"]`).addClass('tab-active');
+            $('.tab-panel').addClass('hidden');
+            $(`#tab-${tab}`).removeClass('hidden');
+        },
+
+        resetFiltros() {
+            $('#hist-unidad').val('');
+            $('#hist-periodo-desde').val('');
+            $('#hist-periodo-hasta').val('');
+            this.cargar();
+        }
+    };
+
+    hist.init();
+});
+</script>

@@ -1,0 +1,32 @@
+Id,UnidadId,UnidadTipo,Propietario,ConceptoTipo,MontoPagado,MetodoPago,FechaPago,EdificioNombre
+44,11,departamento,JUAN PEREZ,expensa,227.3,transferencia,2026-06-16,EDIFICIO MARIO MERCADO
+42,11,departamento,JUAN PEREZ,expensa,10.0,transferencia,2026-06-16,EDIFICIO MARIO MERCADO
+43,11,departamento,JUAN PEREZ,expensa,1.8,transferencia,2026-06-16,EDIFICIO MARIO MERCADO
+35,19,departamento,simon pacaje,expensa,1.43,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+36,20,baulera,simon pacaje,expensa,2.63,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+37,21,parqueo,simon pacaje,expensa,1.43,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+15,27,departamento,Desconocido,expensa,1.82,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+16,27,departamento,Desconocido,expensa,227.27,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+17,28,baulera,Desconocido,expensa,1.82,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+18,28,baulera,Desconocido,expensa,227.27,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+19,29,parqueo,Desconocido,expensa,1.82,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+20,31,baulera,simon pacaje,cargo_extra,15.0,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+21,30,departamento,simon pacaje,cargo_extra,15.0,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+22,32,parqueo,simon pacaje,cargo_extra,15.0,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+32,21,parqueo,simon pacaje,expensa,1.82,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+24,30,departamento,simon pacaje,expensa,5.26,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+25,31,baulera,simon pacaje,expensa,1.43,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+26,31,baulera,simon pacaje,expensa,2.63,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+27,32,parqueo,simon pacaje,expensa,1.43,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+28,19,departamento,simon pacaje,expensa,1.82,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+29,19,departamento,simon pacaje,expensa,227.27,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+30,20,baulera,simon pacaje,expensa,1.82,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+31,20,baulera,simon pacaje,expensa,227.27,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+38,29,parqueo,Desconocido,expensa,227.27,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+39,27,departamento,Desconocido,expensa,1.43,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+40,28,baulera,Desconocido,expensa,5.26,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+41,29,parqueo,Desconocido,expensa,1.43,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+23,30,departamento,simon pacaje,expensa,1.43,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+33,21,parqueo,simon pacaje,expensa,227.27,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+34,19,departamento,simon pacaje,expensa,2.63,transferencia,2026-06-15,EDIFICIO MARIO MERCADO
+14,11,departamento,JUAN PEREZ,expensa,8.0,transferencia,2026-06-05,EDIFICIO MARIO MERCADO

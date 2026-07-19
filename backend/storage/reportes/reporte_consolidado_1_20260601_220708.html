@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { margin: 1.5cm; size: A4; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11pt; color: #1e293b; margin: 0; padding: 0; }
+  .header { text-align: center; border-bottom: 2px solid #2563eb; padding-bottom: 0.5cm; margin-bottom: 0.5cm; }
+  .header h1 { font-size: 16pt; color: #1e293b; margin: 0 0 4px 0; }
+  .header h2 { font-size: 12pt; color: #475569; margin: 0; font-weight: 400; }
+  .recibo-num { font-size: 18pt; font-weight: 700; color: #2563eb; text-align: center; margin: 0.3cm 0; }
+  .info-grid { display: flex; justify-content: space-between; margin-bottom: 0.5cm; }
+  .info-block { width: 48%; }
+  .info-block p { margin: 2px 0; font-size: 10pt; }
+  .info-block .label { color: #64748b; font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin: 0.5cm 0; }
+  th { background: #2563eb; color: white; padding: 8px 10px; text-align: left; font-size: 10pt; }
+  td { padding: 6px 10px; border-bottom: 1px solid #e2e8f0; font-size: 10pt; }
+  .total-row td { font-weight: 700; border-top: 2px solid #1e293b; font-size: 11pt; }
+  .footer { position: fixed; bottom: 0; left: 0; right: 0; text-align: center; font-size: 8pt; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 4px; }
+  .metodo { display: inline-block; background: #f1f5f9; padding: 4px 12px; border-radius: 4px; font-weight: 600; text-transform: uppercase; font-size: 9pt; }
+  .qr-placeholder { width: 80px; height: 80px; border: 1px dashed #94a3b8; display: flex; align-items: center; justify-content: center; font-size: 7pt; color: #94a3b8; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Edificio Omega</h1>
+  <h2></h2>
+</div>
+
+<div class="recibo-num">RECIBO CONSOLIDADO-20260601_220708</div>
+
+<div class="info-grid">
+  <div class="info-block">
+    <p><span class="label">Fecha de Emisión:</span> 01/06/2026 22:07</p>
+    <p><span class="label">Unidad:</span> #- - CONSOLIDADO</p>
+    <p><span class="label">Propietario:</span> -</p>
+    <p><span class="label">Inquilino:</span> -</p>
+  </div>
+  <div class="info-block" style="text-align:right">
+    <p><span class="label">Método de Pago:</span> <span class="metodo">Varios</span></p>
+    <p><span class="label">Fecha de Pago:</span> 2026-06-01</p>
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Concepto</th>
+      <th>Periodo</th>
+      <th style="text-align:right">Monto</th>
+    </tr>
+  </thead>
+  <tbody>
+    
+    <tr>
+      <td>expensa - Unidad #1</td>
+      <td>2026-06</td>
+      <td style="text-align:right">Bs 6.08</td>
+    </tr>
+    
+    <tr class="total-row">
+      <td colspan="2" style="text-align:right">TOTAL</td>
+      <td style="text-align:right">Bs 6.08</td>
+    </tr>
+  </tbody>
+</table>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.5cm">
+  <div>
+    <p><strong>Recibí conforme:</strong></p>
+    <div style="height:40px;"></div>
+    <p style="font-size:9pt;color:#64748b">_____________________________</p>
+    <p style="font-size:9pt;color:#64748b">Firma y Sello</p>
+  </div>
+  <div class="qr-placeholder">
+    QR<br>Pago
+  </div>
+</div>
+
+<div class="footer">
+  SAEU - Sistema de Administraci&oacute;n de Edificios | Recibo CONSOLIDADO-20260601_220708 | 01/06/2026 22:07
+</div>
+
+</body>
+</html>

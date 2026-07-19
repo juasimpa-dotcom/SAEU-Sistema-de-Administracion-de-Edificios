@@ -1,0 +1,452 @@
+<div class="filter-bar" style="display:flex;gap:1rem;align-items:end;flex-wrap:wrap;padding:1rem;background:#fff;border-radius:8px;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,0.1)">
+    <div class="form-group" style="margin:0;min-width:220px">
+        <label style="font-size:0.8rem;margin-bottom:0.25rem;display:block">Username</label>
+        <input type="text" id="filtro-username-usuario" placeholder="Buscar por username..." style="width:100%;padding:0.5rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem">
+    </div>
+    <button id="btn-nuevo-usuario" class="btn-primary" style="width:auto;padding:0.5rem 1.25rem;font-size:0.875rem;margin-left:auto">+ Nuevo Usuario</button>
+</div>
+
+<div class="card" style="margin-top:0">
+    <table class="data-table" id="tabla-usuarios">
+        <thead>
+            <tr>
+                <th>Username</th>
+                <th>Rol</th>
+                <th>Edificios</th>
+                <th class="actions">Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="usuarios-body">
+            <tr><td colspan="4" class="empty">Cargando...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal Crear -->
+<div id="modal-usuario" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Nuevo Usuario</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="form-usuario">
+            <div class="form-group">
+                <label>Username *</label>
+                <input type="text" id="user-username" required minlength="3" maxlength="50" pattern="[a-zA-Z][a-zA-Z0-9_]+" title="Debe empezar con letra, solo letras, números y guión bajo" oninput="clearFieldError('user-username')">
+            </div>
+            <div class="form-group">
+                <label>Password *</label>
+                <input type="text" id="user-password" required minlength="6" pattern="\d{6,}" title="Debe tener al menos 6 dígitos numéricos" inputmode="numeric" oninput="clearFieldError('user-password')">
+            </div>
+            <div class="form-group">
+                <label>Rol *</label>
+                <select id="select-user-rol" required>
+                    <option value="">Seleccione...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Edificios de Acceso</label>
+                <select id="user-edificios-acceso" multiple style="width:100%;height:100px;padding:0.5rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem">
+                </select>
+                <small style="color:#666;display:block;margin-top:0.25rem">Ctrl+click para seleccionar m&uacute;ltiples (vac&iacute;o = acceso a todos)</small>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-cancel-usuario">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btn-save-usuario">Guardar</button>
+            </div>
+            <div id="form-usuario-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Editar -->
+<div id="modal-usuario-edit" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Editar Usuario</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="form-usuario-edit">
+            <input type="hidden" id="edit-user-id">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="edit-user-username" minlength="3" maxlength="50" pattern="[a-zA-Z][a-zA-Z0-9_]+" title="Debe empezar con letra, solo letras, números y guión bajo" oninput="clearFieldError('edit-user-username')">
+            </div>
+            <div class="form-group">
+                <label>Rol</label>
+                <select id="edit-user-rol" style="width:100%;padding:0.5rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem">
+                    <option value="">Sin cambio</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Edificios de Acceso</label>
+                <select id="edit-user-edificios-acceso" multiple style="width:100%;height:100px;padding:0.5rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem">
+                </select>
+                <small style="color:#666;display:block;margin-top:0.25rem">Ctrl+click para seleccionar m&uacute;ltiples (vac&iacute;o = acceso a todos)</small>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-cancel-edit">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btn-save-edit">Guardar</button>
+            </div>
+            <div id="form-edit-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Reset Password -->
+<div id="modal-reset-password" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Resetear Contraseña</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="form-reset-password">
+            <input type="hidden" id="reset-user-id">
+            <div class="form-group">
+                <label>Nueva Contraseña *</label>
+                <input type="text" id="reset-password" required minlength="6" pattern="\d{6,}" title="Debe tener al menos 6 dígitos numéricos" inputmode="numeric" oninput="clearFieldError('reset-password')">
+            </div>
+            <div class="form-group">
+                <label>Confirmar Contraseña *</label>
+                <input type="password" id="reset-password-confirm" required minlength="6">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-cancel-reset">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btn-save-reset">Resetear</button>
+            </div>
+            <div id="form-reset-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+$(function() {
+    var user = auth.getCurrentUser();
+    var esMaster = user && user.rol === 'master';
+    var esAdmin = user && (user.rol === 'master' || user.rol === 'administrador');
+
+    if (!esAdmin) $('#btn-nuevo-usuario').hide();
+
+    var rolColors = {
+        master: '#dc2626',
+        administrador: '#2563eb',
+        propietario: '#16a34a',
+        inquilino: '#f59e0b'
+    };
+
+    var rolLabels = {
+        master: 'Master',
+        administrador: 'Administrador',
+        propietario: 'Propietario',
+        inquilino: 'Inquilino'
+    };
+
+    var edificiosMap = {};
+
+    function getField(obj, keys) {
+        for (var i = 0; i < keys.length; i++) {
+            if (obj[keys[i]] !== undefined) return obj[keys[i]];
+        }
+        return null;
+    }
+
+    function cargarEdificiosMultiSelect(selector, selectedIds) {
+        api.getEdificios().then(function(eds) {
+            var $sel = $(selector);
+            $sel.empty();
+            eds.forEach(function(e) {
+                var selected = selectedIds && selectedIds.indexOf(e.Id) !== -1 ? ' selected' : '';
+                $sel.append('<option value="' + e.Id + '"' + selected + '>' + e.Nombre + '</option>');
+            });
+        }).catch(function(err) {
+            console.error('Error cargando edificios:', err);
+        });
+    }
+
+//
+function buildRolOptions() {
+    var $sel = $('#select-user-rol');
+    $sel.empty().append('<option value="">Cargando roles...</option>');
+    $sel.prop('disabled', true);
+    
+    api.roles.list().then(function(roles) {
+        $sel.empty().append('<option value="">Seleccione...</option>');
+        
+        roles.forEach(function(rol) {
+            // Filtro: solo master puede ver/crear usuarios master
+            if (rol.nombre === 'master' && !esMaster) return;
+            // Filtro: solo master puede crear usuarios admin
+            if (rol.nombre === 'administrador' && !esMaster) return;
+            
+            $sel.append('<option value="' + rol.nombre + '">' + 
+                       (rolLabels[rol.nombre] || rol.nombre) + '</option>');
+        });
+        
+        $sel.prop('disabled', false);
+    }).catch(function(err) {
+        console.error('Error cargando roles:', err);
+        $sel.empty()
+            .append('<option value="">Error al cargar roles</option>')
+            .prop('disabled', true);
+        $('#form-usuario-error').text('No se pudieron cargar los roles. Intente nuevamente.');
+    });
+}
+
+    function cargarUsuarios() {
+        var params = {};
+        var eActual = app.getEdificioActual();
+        if (eActual) params.edificio_id = eActual.id;
+        var search = $('#filtro-username-usuario').val().trim();
+        if (search) params.search = search;
+        api.usuarios.list(params).then(function(usuarios) {
+            var $body = $('#usuarios-body');
+            if (!usuarios || usuarios.length === 0) {
+                    $body.html('<tr><td colspan="4" class="empty">No hay usuarios</td></tr>');
+                    return;
+                }
+                var filtered = usuarios;
+                if (!esMaster) {
+                    filtered = usuarios.filter(function(u) {
+                    var rol = getField(u, ['RolNombre', 'rol_nombre', 'rol']);
+                        return rol !== 'master' && rol !== 'administrador';
+                    });
+                    if (filtered.length === 0) {
+                        $body.html('<tr><td colspan="4" class="empty">No hay usuarios visibles para su rol</td></tr>');
+                    return;
+                }
+            }
+            $body.html(filtered.map(function(u) {
+                var id = getField(u, ['Id', 'id']);
+                var username = getField(u, ['Username', 'username']);
+                var rol = getField(u, ['RolNombre', 'rol_nombre', 'rol']);
+                var color = rolColors[rol] || '#64748b';
+
+                var edificiosIds = getField(u, ['EdificiosAcceso', 'edificios_acceso']);
+                var edificiosNombres = '';
+                if (edificiosIds && edificiosIds.length) {
+                    edificiosNombres = edificiosIds.map(function(eid) {
+                        return edificiosMap[eid] || '#' + eid;
+                    }).join(', ');
+                } else {
+                    edificiosNombres = '<em style="color:#999">todos</em>';
+                }
+
+                var acciones = '';
+                acciones += '<button class="btn-sm btn-edit" data-id="' + id + '" title="Editar">✏️</button> ';
+                acciones += '<button class="btn-sm btn-reset-pw" data-id="' + id + '" style="background:#8b5cf6;color:white;border:none;" title="Reset Password">🔑</button> ';
+                acciones += '<button class="btn-sm btn-delete" data-id="' + id + '" title="Eliminar">🗑️</button>';
+
+                return '<tr>' +
+                    '<td><strong>' + username + '</strong></td>' +
+                    '<td><span class="badge" style="background:' + color + '18;color:' + color + ';border:1px solid ' + color + '30;">' + (rolLabels[rol] || rol) + '</span></td>' +
+                    '<td style="font-size:0.8rem">' + edificiosNombres + '</td>' +
+                    '<td class="actions">' + acciones + '</td>' +
+                    '</tr>';
+            }).join(''));
+        }).catch(function(err) {
+            $('#usuarios-body').html('<tr><td colspan="4" class="error">Error: ' + err.message + '</td></tr>');
+        });
+    }
+
+    // === Modal Crear ===
+    function abrirModalCrear() {
+    $('#form-usuario')[0].reset();
+    $('#form-usuario-error').text('');
+    
+    $('#modal-usuario').removeClass('hidden');
+    buildRolOptions();
+    cargarEdificiosMultiSelect('#user-edificios-acceso', []);
+    }
+
+    function cerrarModalCrear() {
+        $('#modal-usuario').addClass('hidden');
+        $('#form-usuario')[0].reset();
+        $('#form-usuario-error').text('');
+    }
+
+    $('#btn-nuevo-usuario').on('click', abrirModalCrear);
+    $('#btn-cancel-usuario, #modal-usuario .modal-close').on('click', cerrarModalCrear);
+    $('#modal-usuario').on('click', '.modal-backdrop', cerrarModalCrear);
+
+    $('#form-usuario').on('submit', function(e) {
+        e.preventDefault();
+        var edificiosAcceso = $('#user-edificios-acceso').val() || null;
+        if (edificiosAcceso) edificiosAcceso = edificiosAcceso.map(function(v) { return parseInt(v); });
+
+        var data = {
+            username: $('#user-username').val().trim(),
+            password: $('#user-password').val(),
+            rol: $('#select-user-rol').val(),
+            edificios_acceso: edificiosAcceso
+        };
+
+        if (!data.username) { showFieldError('user-username', 'El username es obligatorio'); return; }
+        if (!/^[a-zA-Z][a-zA-Z0-9_]{2,49}$/.test(data.username)) { showFieldError('user-username', 'Debe empezar con letra, solo letras, números y guión bajo (3-50 caracteres)'); return; }
+        if (!data.password) { showFieldError('user-password', 'La contraseña es obligatoria'); return; }
+        if (data.password.length < 6) { showFieldError('user-password', 'La contraseña debe tener al menos 6 caracteres'); return; }
+        if (!/^\d{6,}$/.test(data.password)) { showFieldError('user-password', 'La contraseña debe contener al menos 6 dígitos numéricos'); return; }
+        if (!data.rol) { showFieldError('select-user-rol', 'Seleccione un rol'); return; }
+
+        var $btn = $('#btn-save-usuario');
+        $btn.prop('disabled', true).text('Guardando...');
+        api.usuarios.create(data).then(function() {
+            cerrarModalCrear();
+            cargarUsuarios();
+            showToast('Usuario creado exitosamente', 'success');
+        }).catch(function(err) {
+            $('#form-usuario-error').text(err.message);
+        }).finally(function() {
+            $btn.prop('disabled', false).text('Guardar');
+        });
+    });
+
+    // === Modal Editar ===
+    function cerrarModalEdit() {
+        $('#modal-usuario-edit').addClass('hidden');
+        $('#form-usuario-edit')[0].reset();
+        $('#form-edit-error').text('');
+    }
+
+    $('#btn-cancel-edit, #modal-usuario-edit .modal-close').on('click', cerrarModalEdit);
+    $('#modal-usuario-edit').on('click', '.modal-backdrop', cerrarModalEdit);
+
+    function cargarRolesEdit(rolActual) {
+        var $sel = $('#edit-user-rol');
+        $sel.find('option:not(:first)').remove();
+        if (!rolActual) { $sel.val(''); return; }
+        api.roles.list().then(function(roles) {
+            roles.forEach(function(r) {
+                if (r.nombre === 'master' && !esMaster) return;
+                var selected = r.nombre === rolActual ? 'selected' : '';
+                $sel.append('<option value="' + r.nombre + '" ' + selected + '>' + (rolLabels[r.nombre] || r.nombre) + '</option>');
+            });
+        }).catch(function(err) {
+            console.error('Error cargando roles:', err);
+        });
+    }
+
+    $('#content-area').off('click', '.btn-edit').on('click', '.btn-edit', function() {
+        var id = parseInt($(this).data('id'));
+        api.usuarios.list().then(function(us) {
+            var u = us.find(function(x) { return (x.Id || x.id) === id; });
+            if (!u) { showToast('Usuario no encontrado', 'error'); return; }
+            $('#edit-user-id').val(id);
+            $('#edit-user-username').val(getField(u, ['Username', 'username']) || '');
+            var rolActual = getField(u, ['RolNombre', 'rol_nombre', 'rol']);
+            cargarRolesEdit(rolActual);
+            var edificiosAcceso = getField(u, ['EdificiosAcceso', 'edificios_acceso']) || [];
+            cargarEdificiosMultiSelect('#edit-user-edificios-acceso', edificiosAcceso);
+            $('#form-edit-error').text('');
+            $('#modal-usuario-edit').removeClass('hidden');
+        }).catch(function(err) {
+            showToast(err.message, 'error');
+        });
+    });
+
+    $('#form-usuario-edit').on('submit', function(e) {
+        e.preventDefault();
+        var id = parseInt($('#edit-user-id').val());
+        var data = {};
+        var username = $('#edit-user-username').val().trim();
+        if (username) data.username = username;
+        var rol = $('#edit-user-rol').val();
+        if (rol) data.rol = rol;
+        var edificiosAcceso = $('#edit-user-edificios-acceso').val() || null;
+        if (edificiosAcceso) edificiosAcceso = edificiosAcceso.map(function(v) { return parseInt(v); });
+        data.edificios_acceso = edificiosAcceso;
+
+        var $btn = $('#btn-save-edit');
+        $btn.prop('disabled', true).text('Guardando...');
+        api.usuarios.update(id, data).then(function() {
+            cerrarModalEdit();
+            cargarUsuarios();
+            showToast('Usuario actualizado', 'success');
+        }).catch(function(err) {
+            $('#form-edit-error').text(err.message);
+        }).finally(function() {
+            $btn.prop('disabled', false).text('Guardar');
+        });
+    });
+
+    // === Modal Reset Password ===
+    function cerrarModalReset() {
+        $('#modal-reset-password').addClass('hidden');
+        $('#form-reset-password')[0].reset();
+        $('#form-reset-error').text('');
+    }
+
+    $('#btn-cancel-reset, #modal-reset-password .modal-close').on('click', cerrarModalReset);
+    $('#modal-reset-password').on('click', '.modal-backdrop', cerrarModalReset);
+
+    $('#content-area').off('click', '.btn-reset-pw').on('click', '.btn-reset-pw', function() {
+        var id = parseInt($(this).data('id'));
+        $('#reset-user-id').val(id);
+        $('#reset-password').val('');
+        $('#reset-password-confirm').val('');
+        $('#form-reset-error').text('');
+        $('#modal-reset-password').removeClass('hidden');
+    });
+
+    $('#form-reset-password').on('submit', function(e) {
+        e.preventDefault();
+        var id = parseInt($('#reset-user-id').val());
+        var password = $('#reset-password').val();
+        var confirmPwd = $('#reset-password-confirm').val();
+
+        if (!password) { showFieldError('reset-password', 'La contraseña es obligatoria'); return; }
+        if (password.length < 6) { showFieldError('reset-password', 'La contraseña debe tener al menos 6 caracteres'); return; }
+        if (!/^\d+$/.test(password)) { showFieldError('reset-password', 'La contraseña debe contener solo números'); return; }
+        if (!confirmPwd) { showFieldError('reset-password-confirm', 'Confirme la contraseña'); return; }
+        if (password !== confirmPwd) { showFieldError('reset-password-confirm', 'Las contraseñas no coinciden'); return; }
+
+        var $btn = $('#btn-save-reset');
+        $btn.prop('disabled', true).text('Reseteando...');
+        api.usuarios.resetPassword(id, { password: password }).then(function() {
+            cerrarModalReset();
+            showToast('Contraseña actualizada exitosamente', 'success');
+        }).catch(function(err) {
+            $('#form-reset-error').text(err.message);
+        }).finally(function() {
+            $btn.prop('disabled', false).text('Resetear');
+        });
+    });
+
+    // === Eliminar ===
+    $('#content-area').off('click', '.btn-delete').on('click', '.btn-delete', function() {
+        var id = parseInt($(this).data('id'));
+        if (!confirm('¿Está seguro de eliminar este usuario?')) return;
+        api.usuarios.delete(id).then(function() {
+            cargarUsuarios();
+            showToast('Usuario eliminado', 'success');
+        }).catch(function(err) {
+            showToast(err.message, 'error');
+        });
+    });
+
+    // === Filter events ===
+    $('#filtro-username-usuario').on('change', function() {
+        cargarUsuarios();
+    });
+
+    var debounceTimer;
+    $('#filtro-username-usuario').on('input', function() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function() { cargarUsuarios(); }, 400);
+    });
+
+    // === Load edificios map ===
+    api.getEdificios().then(function(eds) {
+        eds.forEach(function(e) { edificiosMap[e.Id] = e.Nombre; });
+        cargarUsuarios();
+    }).catch(function(err) {
+        console.error('Error cargando edificios:', err);
+        cargarUsuarios();
+    });
+
+    // === Init ===
+    buildRolOptions();
+});
+</script>

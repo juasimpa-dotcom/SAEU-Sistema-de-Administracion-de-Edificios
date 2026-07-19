@@ -1,0 +1,117 @@
+<div class="card" style="padding:1.5rem">
+    <h2 style="margin:0 0 1rem 0">Configuraci&oacute;n del Edificio</h2>
+
+    <div id="config-form-container" class="hidden">
+        <div class="card" style="padding:1.25rem;margin-bottom:1rem">
+            <h3 style="margin:0 0 1rem 0">Configuraci&oacute;n de Pagos y Multas</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem">
+                <div class="form-group">
+                    <label>D&iacute;as de Tolerancia</label>
+                    <input type="number" id="config-dias-gracia" min="0" max="90" style="width:100%;padding:0.5rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem" oninput="clearFieldError('config-dias-gracia')">
+                    <small style="color:#94a3b8;font-size:0.7rem">D&iacute;as antes de aplicar multa</small>
+                </div>
+                <div class="form-group">
+                    <label>Multa Fija (Bs)</label>
+                    <input type="number" id="config-monto-multa" min="0" step="0.01" style="width:100%;padding:0.5rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem">
+                    <small style="color:#94a3b8;font-size:0.7rem">Monto fijo de multa por mora</small>
+                </div>
+                <div class="form-group">
+                    <label>D&iacute;a de Vencimiento</label>
+                    <input type="number" id="config-dia-vencimiento" min="1" max="31" style="width:100%;padding:0.5rem 0.75rem;border:1px solid #ddd;border-radius:6px;font-size:0.875rem">
+                    <small style="color:#94a3b8;font-size:0.7rem">D&iacute;a del mes para vencimiento de cargos</small>
+                </div>
+                <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:0.5rem;">
+                    <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;font-size:0.9rem">
+                        <input type="checkbox" id="config-aplicar-multas" style="width:1.1rem;height:1.1rem;cursor:pointer">
+                        Aplicar Multas por Mora
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+            <button class="btn-primary" id="btn-save-config" style="width:auto;padding:0.6rem 2rem">Guardar Configuraci&oacute;n</button>
+            <span id="config-save-status" style="font-size:0.85rem"></span>
+            <button class="btn-primary" id="btn-generar-multas" style="width:auto;padding:0.6rem 1.5rem;background:#dc2626;margin-left:auto">Generar Multas por Mora</button>
+        </div>
+        <div id="multas-result" style="margin-top:0.75rem;font-size:0.85rem;"></div>
+    </div>
+
+    <div id="config-no-edificio" class="card">
+        <p class="text-muted" style="text-align:center;padding:2rem">Seleccione un edificio para ver y editar su configuraci&oacute;n.</p>
+    </div>
+</div>
+
+<script>
+$(function() {
+    var currentEdificioId = (app.getEdificioActual() || {}).id || null;
+
+    async function cargarConfig(edificioId) {
+        try {
+            var cfg = await api.configuracion.get(edificioId);
+            $('#config-dias-gracia').val(cfg.DiasGracia != null ? cfg.DiasGracia : 5);
+            $('#config-monto-multa').val(cfg.MontoMulta != null ? cfg.MontoMulta : 0);
+            $('#config-dia-vencimiento').val(cfg.DiaVencimiento != null ? cfg.DiaVencimiento : 10);
+            $('#config-aplicar-multas').prop('checked', cfg.AplicarMultas ? true : false);
+        } catch (err) {
+            showToast('Error al cargar configuracion: ' + err.message, 'error');
+        }
+    }
+
+    $('#btn-save-config').on('click', async function() {
+        if (!currentEdificioId) { showToast('Seleccione un edificio', 'warning'); return; }
+
+        var data = {
+            DiasGracia: parseInt($('#config-dias-gracia').val()) || 0,
+            MontoMulta: parseFloat($('#config-monto-multa').val()) || 0,
+            DiaVencimiento: parseInt($('#config-dia-vencimiento').val()) || 10,
+            AplicarMultas: $('#config-aplicar-multas').is(':checked')
+        };
+
+        var $btn = $(this);
+        var $status = $('#config-save-status');
+        $btn.prop('disabled', true).text('Guardando...');
+        $status.text('Guardando...').css('color', '#64748b');
+
+        try {
+            await api.configuracion.update(currentEdificioId, data);
+            $status.html('Configuracion guardada exitosamente').css('color', '#16a34a');
+            showToast('Configuracion guardada exitosamente', 'success');
+        } catch (err) {
+            $status.html('Error: ' + err.message).css('color', '#dc2626');
+            showToast('Error al guardar: ' + err.message, 'error');
+        } finally {
+            $btn.prop('disabled', false).text('Guardar Configuraci�n');
+            setTimeout(function() { $status.fadeOut(2000); }, 4000);
+        }
+    });
+
+    $('#btn-generar-multas').on('click', async function() {
+        if (!currentEdificioId) { showToast('Seleccione un edificio', 'warning'); return; }
+        if (!confirm('Generar multas por mora para todas las unidades en mora? Esta acci�n crear� cargos de multa.')) return;
+
+        var $btn = $(this);
+        var $result = $('#multas-result');
+        $btn.prop('disabled', true).text('Generando...');
+        $result.html('<span style="color:#64748b">Generando multas...</span>');
+
+        try {
+            var r = await api.configuracion.generarMultas(currentEdificioId);
+            $result.html('<span style="color:#16a34a;font-weight:500">' + r.mensaje + ' — Total: Bs ' + (r.total_bs || 0).toLocaleString('es-BO', {minimumFractionDigits: 2}) + '</span>');
+            showToast(r.mensaje, 'success');
+        } catch (err) {
+            $result.html('<span style="color:#dc2626">Error: ' + err.message + '</span>');
+            showToast('Error: ' + err.message, 'error');
+        } finally {
+            $btn.prop('disabled', false).text('Generar Multas por Mora');
+        }
+    });
+
+    if (currentEdificioId) {
+        $('#config-form-container').removeClass('hidden');
+        $('#config-no-edificio').addClass('hidden');
+        $('#config-save-status').text('');
+        cargarConfig(currentEdificioId);
+    }
+});
+</script>

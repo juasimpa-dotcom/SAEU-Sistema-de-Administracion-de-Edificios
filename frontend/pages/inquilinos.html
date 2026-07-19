@@ -1,0 +1,453 @@
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h2>Inquilinos</h2>
+        <button id="btn-nuevo-inquilino" class="btn-primary" style="width:auto;padding:0.5rem 1.25rem;font-size:0.875rem;">+ Nuevo Inquilino</button>
+    </div>
+
+    <div class="filter-bar">
+        <div class="form-group">
+            <label>Buscar</label>
+            <input type="text" id="filtro-search" placeholder="Nombre o CI/NIT..." style="width:220px">
+        </div>
+        <div class="form-group">
+            <label>Estado</label>
+            <select id="filtro-estado">
+                <option value="">-- Todos --</option>
+                <option value="con_contrato">Asignado</option>
+                <option value="sin_contrato">Sin asignar</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>&nbsp;</label>
+            <button id="btn-search" class="btn-primary" style="width:auto;padding:0.5rem 1rem;">Buscar</button>
+        </div>
+
+    </div>
+
+    <div class="card-body" style="max-height:480px;overflow-y:auto;padding:0.5rem 1.25rem;">
+        <div style="overflow-x:auto;">
+            <table class="data-table" id="tabla-inquilinos" style="font-size:0.8rem;">
+                <thead>
+                    <tr>
+                        <th>Nombre Completo</th>
+                        <th>CI / NIT</th>
+                        <th>Contacto</th>
+                        <th>Email</th>
+                        <th>Edificio</th>
+                        <th>Fecha Reg.</th>
+                        <th>Usuario Sistema</th>
+                        <th>Estado</th>
+                        <th class="actions">Acciones</th>
+                    </tr>
+                </thead>
+                    <tbody id="inquilinos-body">
+                    <tr><td colspan="9" class="empty">Cargando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear/Editar Inquilino -->
+<div id="modal-inquilino" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-inquilino-title">Nuevo Inquilino</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="form-inquilino">
+            <input type="hidden" id="inquilino-edit-id">
+            <div class="form-group">
+                <label>Nombre Completo *</label>
+                <input type="text" id="inquilino-nombre" required minlength="2" maxlength="200" placeholder="Nombre completo" oninput="clearFieldError('inquilino-nombre')">
+            </div>
+            <div class="form-group">
+                <label>CI / NIT</label>
+                <input type="text" id="inquilino-cinit" minlength="4" maxlength="20" pattern="[\d\-]+" title="Solo números y guiones (4-20 caracteres)" placeholder="Cédula de identidad o NIT" oninput="clearFieldError('inquilino-cinit')">
+            </div>
+            <div class="form-group">
+                <label>Contacto</label>
+                <input type="text" id="inquilino-contacto" minlength="7" maxlength="20" pattern="[\d+\-\s]+" title="Solo números, +, - y espacios (7-20 caracteres)" placeholder="Teléfono / Celular" oninput="clearFieldError('inquilino-contacto')">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="inquilino-email" maxlength="255" placeholder="correo@ejemplo.com" oninput="clearFieldError('inquilino-email')">
+            </div>
+            <div class="form-group">
+                <label>Edificio</label>
+                <select id="inquilino-edificio">
+                    <option value="">-- Seleccione --</option>
+                </select>
+            </div>
+            <input type="hidden" id="inquilino-usuario-id">
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-cancel-inquilino">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btn-save-inquilino">Guardar</button>
+            </div>
+            <div id="form-inquilino-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Asignar Unidad -->
+<div id="modal-contrato" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modal-contrato-title">Asignar Unidad a Inquilino</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="form-contrato">
+            <input type="hidden" id="contrato-inquilino-id">
+            <div id="contrato-actual-info" style="margin-bottom:1rem;padding:0.75rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;display:none;">
+                <strong style="color:#0369a1;">Unidad Actual</strong>
+                <div id="contrato-actual-detalle" style="font-size:0.875rem;margin-top:0.25rem;"></div>
+            </div>
+            <div class="form-group">
+                <label>Edificio *</label>
+                <select id="contrato-edificio" required>
+                    <option value="">Seleccione...</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Unidad *</label>
+                <select id="contrato-unidad" required>
+                    <option value="">Primero seleccione un edificio</option>
+                </select>
+            </div>
+            <p style="font-size:0.8rem;color:#64748b;margin:0.5rem 0;">El inquilino se asigna a la unidad. Para desasignar, vaya a Unidades y limpie el campo Inquilino.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-cancel-contrato">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btn-save-contrato">Asignar Unidad</button>
+            </div>
+            <div id="form-contrato-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+$(function() {
+    const user = auth.getCurrentUser();
+    const esAdmin = user && (user.rol === 'master' || user.rol === 'administrador');
+
+    if (!esAdmin) {
+        $('#btn-nuevo-inquilino').hide();
+    }
+
+    function generarUsuario(nombre, ciNit) {
+        if (!nombre || !nombre.trim()) return null;
+        var u = nombre.toUpperCase().trim().replace(/\s+/g, '').replace(/[^A-Z0-9]/g, '');
+        if (u.length < 3) u = 'U' + u;
+        if (!/^[A-Z]/.test(u)) u = 'U' + u;
+        if (u.length > 50) u = u.slice(0, 50);
+        var p = (ciNit && ciNit.trim().replace(/\D/g, '')) || '123456';
+        while (p.length < 6) p += '0';
+        return { username: u, password: p };
+    }
+
+    var edificiosMap = {};
+
+    function currentEdificioId() {
+        var actual = app.getEdificioActual();
+        return actual ? actual.id : null;
+    }
+
+    function cargarInquilinos() {
+        const params = {};
+        const search = $('#filtro-search').val().trim();
+        const estado = $('#filtro-estado').val();
+        var edificioId = currentEdificioId();
+        if (search) params.search = search;
+        if (estado) params.estado = estado;
+        if (edificioId) params.edificio_id = edificioId;
+
+        api.inquilinos.list(params).then(inquilinos => {
+            const $body = $('#inquilinos-body');
+            if (!inquilinos || inquilinos.length === 0) {
+                $body.html('<tr><td colspan="9" class="empty">No hay inquilinos</td></tr>');
+                return;
+            }
+            $body.html(inquilinos.map(i => {
+                const estadoContrato = i.EstadoContrato || 'sin_contrato';
+                const estadoLabel = {activo: 'Asignado', finalizado: 'Finalizado', sin_contrato: 'Sin asignar'};
+                const estadoBadge = {
+                    activo: '<span class="badge estado-disponible">Asignado</span>',
+                    finalizado: '<span class="badge estado-en_mora">Finalizado</span>',
+                    sin_contrato: '<span class="badge estado-mantenimiento">Sin asignar</span>'
+                };
+                const edificioNombre = i.EdificioId ? (edificiosMap[i.EdificioId] || '#' + i.EdificioId) : '—';
+                const fechaReg = i.FechaRegistro ? formatDate(i.FechaRegistro) : '—';
+                const acciones = esAdmin
+                    ? `<button class="btn-sm btn-edit" data-id="${i.Id}" title="Editar">✏️</button>
+                       <button class="btn-sm btn-delete" data-id="${i.Id}" title="Eliminar">🗑️</button>
+                       <button class="btn-sm btn-contrato" data-id="${i.Id}" title="Contrato" style="background:#8b5cf6;color:white;">📋</button>`
+                    : `<button class="btn-sm btn-contrato" data-id="${i.Id}" title="Ver contrato" style="background:#8b5cf6;color:white;">📋</button>`;
+                return `<tr>
+                    <td><strong>${i.NombreCompleto}</strong></td>
+                    <td>${i.CiNit || '-'}</td>
+                    <td>${i.Contacto || '-'}</td>
+                    <td>${i.Email || '-'}</td>
+                    <td>${edificioNombre}</td>
+                    <td>${fechaReg}</td>
+                    <td>${i.UsuarioNombre || '—'}</td>
+                    <td>${estadoBadge[estadoContrato] || estadoBadge.sin_contrato}</td>
+                    <td class="actions">${acciones}</td>
+                </tr>`;
+            }).join(''));
+        }).catch(err => {
+            $('#inquilinos-body').html(`<tr><td colspan="9" class="error">Error: ${err.message}</td></tr>`);
+        });
+    }
+
+    function loadFilters() {
+        api.getEdificios().then(eds => {
+            const $modal = $('#contrato-edificio');
+            const $inquilinoModal = $('#inquilino-edificio');
+            $modal.find('option:not(:first)').remove();
+            $inquilinoModal.find('option:not(:first)').remove();
+            eds.forEach(e => {
+                edificiosMap[e.Id] = e.Nombre;
+                $modal.append(`<option value="${e.Id}">${e.Nombre}</option>`);
+                $inquilinoModal.append(`<option value="${e.Id}">${e.Nombre}</option>`);
+            });
+        }).catch(() => {});
+    }
+
+    // Search
+    $('#btn-search').on('click', cargarInquilinos);
+    $('#filtro-search, #filtro-estado').on('keypress change', function(e) {
+        if (e.type === 'keypress' && e.which !== 13) return;
+        cargarInquilinos();
+    });
+
+    // --- Modal Inquilino ---
+    function abrirModalInquilino(inquilino) {
+        $('#modal-inquilino-title').text(inquilino ? 'Editar Inquilino' : 'Nuevo Inquilino');
+        $('#inquilino-edit-id').val(inquilino ? inquilino.Id : '');
+        $('#inquilino-nombre').val(inquilino ? inquilino.NombreCompleto : '');
+        $('#inquilino-cinit').val(inquilino ? (inquilino.CiNit || '') : '');
+        $('#inquilino-contacto').val(inquilino ? (inquilino.Contacto || '') : '');
+        $('#inquilino-email').val(inquilino ? (inquilino.Email || '') : '');
+        $('#inquilino-edificio').val(inquilino ? (inquilino.EdificioId || '') : '');
+        $('#inquilino-usuario-id').val(inquilino ? (inquilino.UsuarioSistemaId || '') : '');
+        $('#form-inquilino-error').text('');
+        $('#modal-inquilino').removeClass('hidden');
+        $('#inquilino-nombre').focus();
+    }
+
+    function cerrarModalInquilino() {
+        $('#modal-inquilino').addClass('hidden');
+        $('#form-inquilino')[0].reset();
+        $('#inquilino-edit-id').val('');
+        $('#form-inquilino-error').text('');
+    }
+
+    $('#btn-nuevo-inquilino').on('click', () => abrirModalInquilino(null));
+    $('#btn-cancel-inquilino, #modal-inquilino .modal-close').on('click', cerrarModalInquilino);
+    $('#modal-inquilino .modal-backdrop').on('click', cerrarModalInquilino);
+
+    $('#form-inquilino').on('submit', async function(e) {
+        e.preventDefault();
+        const id = $('#inquilino-edit-id').val();
+        const nombre = $('#inquilino-nombre').val().trim();
+
+        if (!nombre) {
+            showFieldError('inquilino-nombre', 'El nombre completo es obligatorio');
+            return;
+        }
+        if (nombre.length < 2) {
+            showFieldError('inquilino-nombre', 'El nombre debe tener al menos 2 caracteres');
+            return;
+        }
+        if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(nombre)) {
+            showFieldError('inquilino-nombre', 'El nombre solo puede contener letras, espacios, puntos y guiones');
+            return;
+        }
+
+        var usuarioId = $('#inquilino-usuario-id').val();
+        var edificioId = $('#inquilino-edificio').val();
+        const cinit = $('#inquilino-cinit').val().trim();
+        const contacto = $('#inquilino-contacto').val().trim();
+        const email = $('#inquilino-email').val().trim();
+
+        if (cinit && !/^[\d\-]{4,20}$/.test(cinit)) {
+            showFieldError('inquilino-cinit', 'El CI/NIT debe tener entre 4 y 20 caracteres (solo números y guiones)');
+            return;
+        }
+        if (contacto && !/^[\d\+\-\s]{7,20}$/.test(contacto)) {
+            showFieldError('inquilino-contacto', 'El teléfono debe tener entre 7 y 20 dígitos (números, +, -, espacios)');
+            return;
+        }
+        if (email && email.length > 255) {
+            showFieldError('inquilino-email', 'El email no puede exceder 255 caracteres');
+            return;
+        }
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            showFieldError('inquilino-email', 'Ingrese un correo electrónico válido');
+            return;
+        }
+
+        const data = {
+            NombreCompleto: nombre,
+            CiNit: cinit || null,
+            Contacto: contacto || null,
+            Email: email || null,
+            EdificioId: edificioId ? parseInt(edificioId) : null,
+            UsuarioSistemaId: usuarioId ? parseInt(usuarioId) : null
+        };
+
+        const $btn = $('#btn-save-inquilino');
+        $btn.prop('disabled', true).text('Guardando...');
+
+        try {
+            if (!usuarioId) {
+                const gen = generarUsuario(data.NombreCompleto, data.CiNit);
+                if (gen) {
+                    const userResp = await api.usuarios.create({
+                        username: gen.username,
+                        password: gen.password,
+                        rol: 'inquilino',
+                        edificios_acceso: data.EdificioId ? [data.EdificioId] : null
+                    });
+                    const newId = userResp.Id || userResp.id;
+                    data.UsuarioSistemaId = parseInt(newId);
+                }
+            }
+            if (id) {
+                await api.inquilinos.update(parseInt(id), data);
+            } else {
+                await api.inquilinos.create(data);
+            }
+            cerrarModalInquilino();
+            cargarInquilinos();
+            showToast(id ? 'Inquilino actualizado' : 'Inquilino creado', 'success');
+        } catch (err) {
+            $('#form-inquilino-error').text(err.message);
+        } finally {
+            $btn.prop('disabled', false).text('Guardar');
+        }
+    });
+
+    // Edit
+    $('#content-area').off('click', '.btn-edit').on('click', '.btn-edit', function() {
+        const id = $(this).data('id');
+        api.inquilinos.get(id).then(i => abrirModalInquilino(i))
+            .catch(err => showToast(err.message, 'error'));
+    });
+
+    // Delete
+    $('#content-area').off('click', '.btn-delete').on('click', '.btn-delete', function() {
+        const id = $(this).data('id');
+        if (!confirm('¿Eliminar este inquilino?')) return;
+        api.inquilinos.delete(id).then(() => {
+            cargarInquilinos();
+            showToast('Inquilino eliminado', 'success');
+        }).catch(err => showToast(err.message, 'error'));
+    });
+
+    // --- Modal Contrato ---
+    function cargarUnidadesDisponibles(edificioId) {
+        const $sel = $('#contrato-unidad');
+        $sel.empty().append('<option value="">Cargando...</option>');
+        api.getUnidades({estado: 'disponible', edificio_id: edificioId}).then(unidades => {
+            if (!unidades || unidades.length === 0) {
+                $sel.html('<option value="">No hay unidades disponibles en este edificio</option>');
+                return;
+            }
+            $sel.html(unidades.map(u =>
+                `<option value="${u.Id}">${u.NombreUnidad || '#'+u.Id} - ${u.Tipo} (${u.PropietarioNombre || 'Sin propietario'})</option>`
+            ).join(''));
+        }).catch(() => {
+            $sel.html('<option value="">Error al cargar unidades</option>');
+        });
+    }
+
+    function abrirModalContrato(inquilinoId) {
+        $('#contrato-inquilino-id').val(inquilinoId);
+        $('#contrato-edificio').val('');
+        $('#contrato-unidad').html('<option value="">Primero seleccione un edificio</option>');
+        $('#form-contrato-error').text('');
+
+        // Check current assignment
+        $('#contrato-actual-info').hide();
+        api.inquilinos.getContrato(inquilinoId).then(contrato => {
+            if (contrato && contrato.UnidadId) {
+                const nomUnidad = contrato.NombreUnidad || '#' + contrato.UnidadId;
+                $('#contrato-actual-detalle').html(`
+                    <div>Unidad: ${nomUnidad} (${contrato.UnidadTipo || ''})</div>
+                    <div>Estado: <strong>Asignado</strong></div>
+                `);
+                $('#contrato-actual-info').show();
+            }
+        }).catch(() => {});
+
+        $('#contrato-edificio').val('');
+        $('#modal-contrato-title').text('Asignar Unidad a Inquilino');
+        $('#modal-contrato').removeClass('hidden');
+    }
+
+    function cerrarModalContrato() {
+        $('#modal-contrato').addClass('hidden');
+        $('#form-contrato')[0].reset();
+        $('#contrato-inquilino-id').val('');
+        $('#contrato-unidad').html('<option value="">Primero seleccione un edificio</option>');
+        $('#contrato-actual-info').hide();
+        $('#form-contrato-error').text('');
+    }
+
+    $('#contrato-edificio').on('change', function() {
+        const edificioId = parseInt($(this).val());
+        if (edificioId) {
+            cargarUnidadesDisponibles(edificioId);
+        } else {
+            $('#contrato-unidad').html('<option value="">Primero seleccione un edificio</option>');
+        }
+    });
+
+    // Contrato button
+    $('#content-area').off('click', '.btn-contrato').on('click', '.btn-contrato', function() {
+        const id = $(this).data('id');
+        if (!esAdmin) {
+            api.inquilinos.getContrato(id).then(c => {
+                if (c && c.UnidadId) {
+                    showToast(`Asignado a unidad #${c.UnidadId}`, 'info');
+                } else {
+                    showToast('Sin unidad asignada', 'warning');
+                }
+            }).catch(() => showToast('Sin unidad asignada', 'warning'));
+            return;
+        }
+        abrirModalContrato(id);
+    });
+
+    $('#btn-cancel-contrato, #modal-contrato .modal-close').on('click', cerrarModalContrato);
+    $('#modal-contrato .modal-backdrop').on('click', cerrarModalContrato);
+
+    $('#form-contrato').on('submit', function(e) {
+        e.preventDefault();
+        const inquilinoId = parseInt($('#contrato-inquilino-id').val());
+        const unidadId = parseInt($('#contrato-unidad').val());
+
+        if (!unidadId) {
+            $('#form-contrato-error').text('Seleccione una unidad');
+            return;
+        }
+
+        const $btn = $('#btn-save-contrato');
+        $btn.prop('disabled', true).text('Asignando...');
+        api.updateUnidad(unidadId, {InquilinoId: inquilinoId, Estado: 'ocupada'}).then(() => {
+            cerrarModalContrato();
+            cargarInquilinos();
+            showToast('Unidad asignada exitosamente', 'success');
+        }).catch(err => {
+            $('#form-contrato-error').text(err.message);
+        }).finally(() => {
+            $btn.prop('disabled', false).text('Asignar Unidad');
+        });
+    });
+
+    loadFilters();
+    cargarInquilinos();
+});
+</script>

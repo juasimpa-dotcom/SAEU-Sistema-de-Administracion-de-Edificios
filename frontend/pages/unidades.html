@@ -1,0 +1,1443 @@
+<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h2>Unidades</h2>
+        <div style="display:flex;gap:0.5rem;">
+            <button id="btn-nueva-unidad" class="btn-primary" style="width:auto;padding:0.5rem 1.25rem;font-size:0.875rem;">+ Nueva Unidad</button>
+            <button id="btn-wizard-unidad" class="btn-primary" style="width:auto;padding:0.5rem 1.25rem;font-size:0.875rem;background:#059669;">+ Guia Completa</button>
+        </div>
+    </div>
+
+    <div class="filter-bar" id="unidades-filters">
+        <div class="form-group">
+            <label>Tipo</label>
+            <select id="filtro-tipo">
+                <option value="">-- Todos --</option>
+                <option value="departamento">Departamento</option>
+                <option value="parqueo">Parqueo</option>
+                <option value="baulera">Baulera</option>
+                <option value="local">Local</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Estado</label>
+            <select id="filtro-estado">
+                <option value="">-- Todos --</option>
+                <option value="disponible">Disponible</option>
+                <option value="ocupada">Ocupada</option>
+                <option value="en_mora">En Mora</option>
+                <option value="mantenimiento">Mantenimiento</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="card-body" style="max-height:480px;overflow-y:auto;padding:0.5rem 1.25rem;">
+        <div style="overflow-x:auto;">
+            <table class="data-table" id="tabla-unidades" style="font-size:0.8rem;">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>m²</th>
+                        <th>Propietario</th>
+                        <th>Inquilino</th>
+                        <th>Hab.</th>
+                        <th>💧⚡🔥</th>
+                        <th>Part. Expensas</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="unidades-body">
+                    <tr><td colspan="10" class="empty">Cargando...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Unidad -->
+<div id="modal-unidad" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content" style="max-width:560px;">
+        <div class="modal-header">
+            <h3 id="modal-unidad-title">Nueva Unidad</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form id="form-unidad">
+            <input type="hidden" id="unidad-edit-id">
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:1rem;margin-bottom:1rem;">
+                <h4 style="margin:0 0 0.75rem 0;font-size:0.95rem;color:#334155;">Datos de la Unidad</h4>
+                <div class="form-group">
+                    <label>Tipo *</label>
+                    <select id="unidad-tipo" required>
+                        <option value="">Seleccione...</option>
+                        <option value="departamento">Departamento</option>
+                        <option value="parqueo">Parqueo</option>
+                        <option value="baulera">Baulera</option>
+                        <option value="local">Local</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nombre Unidad (opcional)</label>
+                    <input type="text" id="unidad-nombre" maxlength="100" placeholder="Ej: Dpto 101, Local A" oninput="clearFieldError('unidad-nombre')">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                    <div class="form-group">
+                        <label>Superficie (m²)</label>
+                        <input type="number" id="unidad-m2" step="any" min="0" max="999999" placeholder="0.00" oninput="clearFieldError('unidad-m2')">
+                    </div>
+                    <div class="form-group">
+                        <label>N° Habitantes (opcional)</label>
+                        <input type="number" id="unidad-habitantes" min="1" max="999" step="1" placeholder="1" oninput="clearFieldError('unidad-habitantes')">
+                    </div>
+                </div>
+                <div class="form-group medidores-section">
+                    <label style="display:block;margin-bottom:0.25rem;">Medidores individuales:</label>
+                    <span class="medidor-check-agua">
+                        <label class="checkbox-label" style="justify-content:flex-start;display:inline-flex;margin-right:1rem;">
+                            <input type="checkbox" id="unidad-medidor-agua"> 💧 Agua
+                        </label>
+                    </span>
+                    <span class="medidor-check-luz">
+                        <label class="checkbox-label" style="justify-content:flex-start;display:inline-flex;margin-right:1rem;">
+                            <input type="checkbox" id="unidad-medidor-luz"> ⚡ Luz
+                        </label>
+                    </span>
+                    <span class="medidor-check-gas">
+                        <label class="checkbox-label" style="justify-content:flex-start;display:inline-flex;">
+                            <input type="checkbox" id="unidad-medidor-gas"> 🔥 Gas
+                        </label>
+                    </span>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label" style="justify-content:flex-start;">
+                        <input type="checkbox" id="unidad-participa" checked> Participa en cálculo de expensas
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label>Estado</label>
+                    <select id="unidad-estado">
+                        <option value="disponible">Disponible</option>
+                        <option value="ocupada">Ocupada</option>
+                        <option value="en_mora">En Mora</option>
+                        <option value="mantenimiento">Mantenimiento</option>
+                    </select>
+                </div>
+            </div>
+            <!-- Propietario -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:1rem;margin-bottom:1rem;">
+                <h4 style="margin:0 0 0.75rem 0;font-size:0.95rem;color:#334155;">Propietario</h4>
+                <div class="form-group">
+                    <label style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                        <label style="font-weight:normal;cursor:pointer;">
+                            <input type="radio" name="modal-prop-radio" value="ninguno" checked> Sin propietario
+                        </label>
+                        <label style="font-weight:normal;cursor:pointer;">
+                            <input type="radio" name="modal-prop-radio" value="existente"> Seleccionar existente
+                        </label>
+                        <label style="font-weight:normal;cursor:pointer;">
+                            <input type="radio" name="modal-prop-radio" value="nuevo"> Crear nuevo
+                        </label>
+                    </label>
+                </div>
+                <div id="modal-prop-existente" class="hidden">
+                    <div class="form-group">
+                        <label>Propietario</label>
+                        <select id="unidad-propietario"><option value="">Seleccione...</option></select>
+                    </div>
+                </div>
+                <div id="modal-prop-nuevo" class="hidden">
+                    <div class="form-group">
+                        <label>Nombre Completo *</label>
+                        <input type="text" id="modal-prop-nombre" placeholder="Nombre del propietario" oninput="clearFieldError('modal-prop-nombre')">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="form-group">
+                            <label>CI/NIT</label>
+                            <input type="text" id="modal-prop-ci" minlength="4" maxlength="20" pattern="[\d\-]+" title="Solo números y guiones" placeholder="1234567" oninput="clearFieldError('modal-prop-ci')">
+                        </div>
+                        <div class="form-group">
+                            <label>Contacto</label>
+                            <input type="text" id="modal-prop-contacto" minlength="7" maxlength="20" pattern="[\d+\-\s]+" title="Solo números, +, - y espacios" placeholder="Teléfono" oninput="clearFieldError('modal-prop-contacto')">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="modal-prop-email" maxlength="255" placeholder="correo@ejemplo.com" oninput="clearFieldError('modal-prop-email')">
+                    </div>
+                </div>
+            </div>
+            <!-- Inquilino -->
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:1rem;margin-bottom:1rem;">
+                <h4 style="margin:0 0 0.75rem 0;font-size:0.95rem;color:#334155;">Inquilino</h4>
+                <div class="form-group">
+                    <label class="checkbox-label" style="justify-content:flex-start;">
+                        <input type="checkbox" id="modal-tiene-inquilino"> Tiene inquilino
+                    </label>
+                </div>
+                <div id="modal-inquilino-fields" class="hidden">
+                    <div class="form-group">
+                        <label style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="modal-inq-radio" value="existente" checked> Seleccionar existente
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="modal-inq-radio" value="nuevo"> Crear nuevo
+                            </label>
+                        </label>
+                    </div>
+                    <div id="modal-inq-existente">
+                        <div class="form-group">
+                            <label>Inquilino</label>
+                            <select id="unidad-inquilino"><option value="">Ninguno</option></select>
+                        </div>
+                    </div>
+                    <div id="modal-inq-nuevo" class="hidden">
+                        <div class="form-group">
+                            <label>Nombre Completo *</label>
+                            <input type="text" id="modal-inq-nombre" placeholder="Nombre del inquilino" oninput="clearFieldError('modal-inq-nombre')">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div class="form-group">
+                                <label>CI/NIT</label>
+                                <input type="text" id="modal-inq-ci" minlength="4" maxlength="20" pattern="[\d\-]+" title="Solo números y guiones" placeholder="1234567" oninput="clearFieldError('modal-inq-ci')">
+                            </div>
+                            <div class="form-group">
+                                <label>Contacto</label>
+                                <input type="text" id="modal-inq-contacto" minlength="7" maxlength="20" pattern="[\d+\-\s]+" title="Solo números, +, - y espacios" placeholder="Teléfono" oninput="clearFieldError('modal-inq-contacto')">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="modal-inq-email" maxlength="255" placeholder="correo@ejemplo.com" oninput="clearFieldError('modal-inq-email')">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="btn-cancel-unidad">Cancelar</button>
+                <button type="submit" class="btn-primary" id="btn-save-unidad">Guardar</button>
+            </div>
+            <div id="form-unidad-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+<!-- Modal Wizard: Creacion Completa -->
+<div id="modal-wizard" class="modal hidden" style="display:none;">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content" style="max-width:600px;">
+        <div class="modal-header">
+            <h3>Nueva Unidad - Guia Completa</h3>
+            <button class="modal-close wizard-close">&times;</button>
+        </div>
+        <div style="padding:0 1.5rem 0.5rem;">
+            <div id="wizard-steps" style="display:flex;gap:0.25rem;font-size:0.75rem;">
+                <div class="wiz-step active" data-step="1">1. Unidad</div>
+                <div class="wiz-step" data-step="2">2. Propietario</div>
+                <div class="wiz-step" data-step="3">3. Inquilino</div>
+                <div class="wiz-step" data-step="4">4. Sub-unidades</div>
+            </div>
+        </div>
+        <form id="form-wizard">
+            <!-- Step 1: Unidad -->
+            <div class="wiz-panel" data-step="1">
+                <input type="hidden" id="wiz-tipo" value="departamento">
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <p style="font-weight:600;color:#1e293b;padding:0.5rem 0;">Departamento</p>
+                </div>
+                <div class="form-group">
+                    <label>Nombre Unidad (opcional)</label>
+                    <input type="text" id="wiz-nombre" maxlength="100" placeholder="Ej: Dpto 101" oninput="clearFieldError('wiz-nombre')">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                    <div class="form-group">
+                        <label>Superficie (m²)</label>
+                        <input type="number" id="wiz-m2" step="any" min="0" max="999999" placeholder="0.00" oninput="clearFieldError('wiz-m2')">
+                    </div>
+                    <div class="form-group">
+                        <label>N° Habitantes</label>
+                        <input type="number" id="wiz-habitantes" min="1" max="999" step="1" placeholder="1" oninput="clearFieldError('wiz-habitantes')">
+                    </div>
+                </div>
+                <div class="form-group medidores-section">
+                    <label style="display:block;margin-bottom:0.25rem;">Medidores individuales:</label>
+                    <span class="medidor-check-agua">
+                        <label class="checkbox-label" style="justify-content:flex-start;display:inline-flex;margin-right:1rem;">
+                            <input type="checkbox" id="wiz-medidor-agua"> 💧 Agua
+                        </label>
+                    </span>
+                    <span class="medidor-check-luz">
+                        <label class="checkbox-label" style="justify-content:flex-start;display:inline-flex;margin-right:1rem;">
+                            <input type="checkbox" id="wiz-medidor-luz"> ⚡ Luz
+                        </label>
+                    </span>
+                    <span class="medidor-check-gas">
+                        <label class="checkbox-label" style="justify-content:flex-start;display:inline-flex;">
+                            <input type="checkbox" id="wiz-medidor-gas"> 🔥 Gas
+                        </label>
+                    </span>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label" style="justify-content:flex-start;">
+                        <input type="checkbox" id="wiz-participa" checked> Participa en calculo de expensas
+                    </label>
+                </div>
+                <div id="wiz-error-1" class="error" style="margin-top:0.5rem;"></div>
+            </div>
+            <!-- Step 2: Propietario -->
+            <div class="wiz-panel hidden" data-step="2">
+                <div class="form-group">
+                    <label style="display:flex;gap:1rem;align-items:center;">
+                        <input type="radio" name="wiz-prop-radio" value="ninguno" checked> Ninguno (sin propietario)
+                        <input type="radio" name="wiz-prop-radio" value="existente"> Seleccionar existente
+                        <input type="radio" name="wiz-prop-radio" value="nuevo"> Crear nuevo
+                    </label>
+                </div>
+                <div id="wiz-prop-existente">
+                    <div class="form-group">
+                        <label>Propietario</label>
+                        <select id="wiz-prop-select"><option value="">Seleccione...</option></select>
+                    </div>
+                </div>
+                <div id="wiz-prop-nuevo" class="hidden">
+                    <div class="form-group">
+                        <label>Nombre Completo *</label>
+                        <input type="text" id="wiz-prop-nombre" placeholder="Nombre del propietario" oninput="clearFieldError('wiz-prop-nombre')">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="form-group">
+                            <label>CI/NIT</label>
+                            <input type="text" id="wiz-prop-ci" minlength="4" maxlength="20" pattern="[\d\-]+" title="Solo números y guiones" placeholder="1234567" oninput="clearFieldError('wiz-prop-ci')">
+                        </div>
+                        <div class="form-group">
+                            <label>Contacto</label>
+                            <input type="text" id="wiz-prop-contacto" minlength="7" maxlength="20" pattern="[\d+\-\s]+" title="Solo números, +, - y espacios" placeholder="Teléfono" oninput="clearFieldError('wiz-prop-contacto')">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="wiz-prop-email" maxlength="255" placeholder="correo@ejemplo.com" oninput="clearFieldError('wiz-prop-email')">
+                    </div>
+                </div>
+                <div id="wiz-error-2" class="error" style="margin-top:0.5rem;"></div>
+            </div>
+            <!-- Step 3: Inquilino del Departamento -->
+            <div class="wiz-panel hidden" data-step="3">
+                <div class="form-group">
+                    <label style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                        <label style="font-weight:normal;cursor:pointer;">
+                            <input type="radio" name="wiz-ppal-inq-radio" value="no" checked> Sin inquilino
+                        </label>
+                        <label style="font-weight:normal;cursor:pointer;">
+                            <input type="radio" name="wiz-ppal-inq-radio" value="nuevo"> Nuevo inquilino
+                        </label>
+                        <label style="font-weight:normal;cursor:pointer;">
+                            <input type="radio" name="wiz-ppal-inq-radio" value="existente"> Inquilino existente
+                        </label>
+                    </label>
+                </div>
+                <div id="wiz-ppal-inq-nuevo" class="hidden" style="padding-left:1.5rem;border-left:2px solid #e2e8f0;">
+                    <div class="form-group">
+                        <label>Nombre Completo *</label>
+                        <input type="text" id="wiz-ppal-inq-nombre" placeholder="Nombre del inquilino" oninput="clearFieldError('wiz-ppal-inq-nombre')">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="form-group">
+                            <label>CI/NIT</label>
+                            <input type="text" id="wiz-ppal-inq-ci" minlength="4" maxlength="20" pattern="[\d\-]+" title="Solo números y guiones" placeholder="1234567" oninput="clearFieldError('wiz-ppal-inq-ci')">
+                        </div>
+                        <div class="form-group">
+                            <label>Contacto</label>
+                            <input type="text" id="wiz-ppal-inq-contacto" minlength="7" maxlength="20" pattern="[\d+\-\s]+" title="Solo números, +, - y espacios" placeholder="Teléfono" oninput="clearFieldError('wiz-ppal-inq-contacto')">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="wiz-ppal-inq-email" maxlength="255" placeholder="correo@ejemplo.com" oninput="clearFieldError('wiz-ppal-inq-email')">
+                    </div>
+                </div>
+                <div id="wiz-ppal-inq-existente" class="hidden" style="padding-left:1.5rem;border-left:2px solid #e2e8f0;">
+                    <div class="form-group">
+                        <label>Seleccionar inquilino existente *</label>
+                        <select id="wiz-ppal-inq-select"><option value="">-- Seleccione --</option></select>
+                    </div>
+                </div>
+            </div>
+            <!-- Step 4: Sub-unidades (Baulera/Parqueo/Local) con inquilino -->
+            <div class="wiz-panel hidden" data-step="4">
+                <p style="color:#64748b;margin-bottom:0.75rem;">Registre si esta unidad incluye sub-unidades (baulera, parqueo, local):</p>
+                <div class="form-group">
+                    <label class="checkbox-label" style="justify-content:flex-start;">
+                        <input type="checkbox" id="wiz-tiene-baulera"> Tiene baulera
+                    </label>
+                </div>
+                <div id="wiz-baulera-fields" class="hidden" style="padding-left:1.5rem;border-left:2px solid #e2e8f0;margin-bottom:0.75rem;">
+                    <div class="form-group">
+                        <label>Nombre (baulera)</label>
+                        <input type="text" id="wiz-baulera-nombre" placeholder="Ej: Baulera 1">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="form-group">
+                            <label>Superficie (m²)</label>
+                            <input type="number" id="wiz-baulera-m2" step="any" min="0" placeholder="0.00">
+                        </div>
+                        <div class="form-group">
+                            <label>Medidores</label>
+                            <div style="display:flex;gap:0.75rem;">
+                                <span class="medidor-check-agua"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-baulera-med-agua"> 💧 Agua</label></span>
+                                <span class="medidor-check-luz"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-baulera-med-luz"> ⚡ Luz</label></span>
+                                <span class="medidor-check-gas"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-baulera-med-gas"> 🔥 Gas</label></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Habitantes</label>
+                        <input type="number" id="wiz-baulera-habitantes" min="1" max="999" placeholder="0">
+                    </div>
+                    <div class="form-group" style="margin-top:0.5rem;">
+                        <label style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-baulera-inq-radio" value="no" checked> Sin inquilino
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-baulera-inq-radio" value="nuevo"> Nuevo inquilino
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-baulera-inq-radio" value="existente"> Inquilino existente
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;" class="wiz-mismo-ppal-opc">
+                                <input type="radio" name="wiz-baulera-inq-radio" value="mismo_ppal"> Mismo inquilino del departamento
+                            </label>
+                        </label>
+                    </div>
+                    <div id="wiz-baulera-inq-nuevo" class="hidden" style="padding-left:1rem;border-left:2px solid #cbd5e1;">
+                        <div class="form-group">
+                            <label>Nombre Completo *</label>
+                            <input type="text" id="wiz-baulera-inq-nombre" placeholder="Nombre del inquilino">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div class="form-group"><label>CI/NIT</label><input type="text" id="wiz-baulera-inq-ci" placeholder="1234567"></div>
+                            <div class="form-group"><label>Contacto</label><input type="text" id="wiz-baulera-inq-contacto" placeholder="Teléfono"></div>
+                        </div>
+                        <div class="form-group"><label>Email</label><input type="email" id="wiz-baulera-inq-email" placeholder="correo@ejemplo.com"></div>
+                    </div>
+                    <div id="wiz-baulera-inq-existente" class="hidden" style="padding-left:1rem;border-left:2px solid #cbd5e1;">
+                        <div class="form-group">
+                            <label>Seleccionar inquilino existente *</label>
+                            <select id="wiz-baulera-inq-select"><option value="">-- Seleccione --</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label" style="justify-content:flex-start;">
+                        <input type="checkbox" id="wiz-tiene-parqueo"> Tiene parqueo
+                    </label>
+                </div>
+                <div id="wiz-parqueo-fields" class="hidden" style="padding-left:1.5rem;border-left:2px solid #e2e8f0;margin-bottom:0.75rem;">
+                    <div class="form-group">
+                        <label>Nombre (parqueo)</label>
+                        <input type="text" id="wiz-parqueo-nombre" placeholder="Ej: Parqueo 1">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="form-group">
+                            <label>Superficie (m²)</label>
+                            <input type="number" id="wiz-parqueo-m2" step="any" min="0" placeholder="0.00">
+                        </div>
+                        <div class="form-group">
+                            <label>Medidores</label>
+                            <div style="display:flex;gap:0.75rem;">
+                                <span class="medidor-check-agua"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-parqueo-med-agua"> 💧 Agua</label></span>
+                                <span class="medidor-check-luz"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-parqueo-med-luz"> ⚡ Luz</label></span>
+                                <span class="medidor-check-gas"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-parqueo-med-gas"> 🔥 Gas</label></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Habitantes</label>
+                        <input type="number" id="wiz-parqueo-habitantes" min="1" max="999" placeholder="0">
+                    </div>
+                    <div class="form-group" style="margin-top:0.5rem;">
+                        <label style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-parqueo-inq-radio" value="no" checked> Sin inquilino
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-parqueo-inq-radio" value="nuevo"> Nuevo inquilino
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-parqueo-inq-radio" value="existente"> Inquilino existente
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;" class="wiz-mismo-ppal-opc">
+                                <input type="radio" name="wiz-parqueo-inq-radio" value="mismo_ppal"> Mismo inquilino del departamento
+                            </label>
+                        </label>
+                    </div>
+                    <div id="wiz-parqueo-inq-nuevo" class="hidden" style="padding-left:1rem;border-left:2px solid #cbd5e1;">
+                        <div class="form-group">
+                            <label>Nombre Completo *</label>
+                            <input type="text" id="wiz-parqueo-inq-nombre" placeholder="Nombre del inquilino">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div class="form-group"><label>CI/NIT</label><input type="text" id="wiz-parqueo-inq-ci" placeholder="1234567"></div>
+                            <div class="form-group"><label>Contacto</label><input type="text" id="wiz-parqueo-inq-contacto" placeholder="Teléfono"></div>
+                        </div>
+                        <div class="form-group"><label>Email</label><input type="email" id="wiz-parqueo-inq-email" placeholder="correo@ejemplo.com"></div>
+                    </div>
+                    <div id="wiz-parqueo-inq-existente" class="hidden" style="padding-left:1rem;border-left:2px solid #cbd5e1;">
+                        <div class="form-group">
+                            <label>Seleccionar inquilino existente *</label>
+                            <select id="wiz-parqueo-inq-select"><option value="">-- Seleccione --</option></select>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label" style="justify-content:flex-start;">
+                        <input type="checkbox" id="wiz-tiene-local"> Tiene local
+                    </label>
+                </div>
+                <div id="wiz-local-fields" class="hidden" style="padding-left:1.5rem;border-left:2px solid #e2e8f0;margin-bottom:0.75rem;">
+                    <div class="form-group">
+                        <label>Nombre (local)</label>
+                        <input type="text" id="wiz-local-nombre" placeholder="Ej: Local A">
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                        <div class="form-group">
+                            <label>Superficie (m²)</label>
+                            <input type="number" id="wiz-local-m2" step="any" min="0" placeholder="0.00">
+                        </div>
+                        <div class="form-group">
+                            <label>Medidores</label>
+                            <div style="display:flex;gap:0.75rem;">
+                                <span class="medidor-check-agua"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-local-med-agua"> 💧 Agua</label></span>
+                                <span class="medidor-check-luz"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-local-med-luz"> ⚡ Luz</label></span>
+                                <span class="medidor-check-gas"><label class="checkbox-label" style="justify-content:flex-start;"><input type="checkbox" class="wiz-local-med-gas"> 🔥 Gas</label></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Habitantes</label>
+                        <input type="number" id="wiz-local-habitantes" min="1" max="999" placeholder="0">
+                    </div>
+                    <div class="form-group" style="margin-top:0.5rem;">
+                        <label style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-local-inq-radio" value="no" checked> Sin inquilino
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-local-inq-radio" value="nuevo"> Nuevo inquilino
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;">
+                                <input type="radio" name="wiz-local-inq-radio" value="existente"> Inquilino existente
+                            </label>
+                            <label style="font-weight:normal;cursor:pointer;" class="wiz-mismo-ppal-opc">
+                                <input type="radio" name="wiz-local-inq-radio" value="mismo_ppal"> Mismo inquilino del departamento
+                            </label>
+                        </label>
+                    </div>
+                    <div id="wiz-local-inq-nuevo" class="hidden" style="padding-left:1rem;border-left:2px solid #cbd5e1;">
+                        <div class="form-group">
+                            <label>Nombre Completo *</label>
+                            <input type="text" id="wiz-local-inq-nombre" placeholder="Nombre del inquilino">
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+                            <div class="form-group"><label>CI/NIT</label><input type="text" id="wiz-local-inq-ci" placeholder="1234567"></div>
+                            <div class="form-group"><label>Contacto</label><input type="text" id="wiz-local-inq-contacto" placeholder="Teléfono"></div>
+                        </div>
+                        <div class="form-group"><label>Email</label><input type="email" id="wiz-local-inq-email" placeholder="correo@ejemplo.com"></div>
+                    </div>
+                    <div id="wiz-local-inq-existente" class="hidden" style="padding-left:1rem;border-left:2px solid #cbd5e1;">
+                        <div class="form-group">
+                            <label>Seleccionar inquilino existente *</label>
+                            <select id="wiz-local-inq-select"><option value="">-- Seleccione --</option></select>
+                        </div>
+                    </div>
+                </div>
+                <p style="color:#64748b;font-size:0.8rem;margin-top:0.5rem;">Las sub-unidades se agrupan automáticamente como combo con la unidad principal.</p>
+                <div id="wiz-error-4" class="error" style="margin-top:0.5rem;"></div>
+            </div>
+            <!-- Navigation buttons -->
+            <div style="display:flex;justify-content:space-between;margin-top:1.5rem;padding-top:1rem;border-top:1px solid #e2e8f0;">
+                <div>
+                    <button type="button" id="wiz-btn-prev" class="btn-cancel" style="display:none;">Anterior</button>
+                </div>
+                <div style="display:flex;gap:0.5rem;">
+                    <button type="button" class="btn-cancel wizard-close">Cancelar</button>
+                    <button type="button" id="wiz-btn-next" class="btn-primary">Siguiente</button>
+                    <button type="submit" id="wiz-btn-save" class="btn-primary" style="display:none;background:#059669;">Guardar Todo</button>
+                </div>
+            </div>
+            <div id="form-wizard-error" class="error" style="margin-top:0.75rem;"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+$(function() {
+    const user = auth.getCurrentUser();
+    const esAdmin = user && (user.rol === 'master' || user.rol === 'administrador');
+    var _todasLasUnidades = [];
+
+    if (!esAdmin) {
+        $('#btn-nueva-unidad').hide();
+        $('#btn-wizard-unidad').hide();
+        $('#unidades-filters').hide();
+    }
+
+    function cargarEdificiosSelect($sel, seleccionado) {
+        api.getEdificios().then(eds => {
+            $sel.find('option:not(:first)').remove();
+            eds.forEach(e => {
+                $sel.append(`<option value="${e.Id}" ${e.Id === seleccionado ? 'selected' : ''}>${e.Nombre}</option>`);
+            });
+        });
+    }
+
+    function cargarPropietariosSelect($sel, seleccionado, edificioId) {
+        var params = {};
+        if (edificioId) params.edificio_id = parseInt(edificioId);
+        api.listPropietarios(params).then(props => {
+            $sel.find('option:not(:first)').remove();
+            props.forEach(p => {
+                $sel.append(`<option value="${p.Id}" ${p.Id === seleccionado ? 'selected' : ''}>${p.NombreCompleto}</option>`);
+            });
+        }).catch(() => {
+            $sel.append('<option disabled>Error al cargar propietarios</option>');
+        });
+    }
+
+    function cargarInquilinosSelect($sel, seleccionado, edificioId) {
+        var params = {};
+        if (edificioId) params.edificio_id = parseInt(edificioId);
+        api.inquilinos.list(params).then(inqs => {
+            $sel.find('option:not(:first)').remove();
+            inqs.forEach(i => {
+                $sel.append(`<option value="${i.Id}" ${i.Id === seleccionado ? 'selected' : ''}>${i.NombreCompleto}</option>`);
+            });
+        }).catch(() => {
+            $sel.append('<option disabled>Error al cargar inquilinos</option>');
+        });
+    }
+
+    function cargarUnidades() {
+        const params = {};
+        var edificioActual = app.getEdificioActual();
+        if (edificioActual) {
+            params.edificio_id = edificioActual.id;
+            if (edificioActual.ServiciosConfig) {
+                var sc = edificioActual.ServiciosConfig;
+                window._medidoresActivos = {};
+                ['agua', 'luz', 'gas'].forEach(function(svc) {
+                    window._medidoresActivos[svc] = sc[svc] && sc[svc].activo !== false;
+                });
+            }
+        }
+        api.getUnidades(params).then(unidades => {
+            _todasLasUnidades = unidades || [];
+            _renderizarUnidades();
+        }).catch(err => {
+            $('#unidades-body').html(`<tr><td colspan="10" class="error">Error: ${err.message}</td></tr>`);
+        });
+    }
+
+    function _filaComunHtml(u, extra) {
+        extra = extra || {};
+        var nombre = u.NombreUnidad || '#' + u.Id;
+        var primerTd = (extra.prefixHtml || '') + (extra.mostrarToggle ? '<span class="combo-toggle" data-combo-id="' + u.ComboId + '">▶</span> ' : '') + nombre;
+        var propietarioTexto = extra.propietarioTexto || u.PropietarioNombre || 'N/A';
+        var acciones = esAdmin
+            ? '<button class="btn-sm btn-edit" data-id="' + u.Id + '" title="Editar">✏️</button>' +
+              '<button class="btn-sm btn-delete" data-id="' + u.Id + '" title="Eliminar">🗑️</button>' +
+              '<button class="btn-sm btn-whatsapp" data-id="' + u.Id + '" data-label="' + nombre + ' - ' + u.Tipo + ' (' + (u.PropietarioNombre||'') + ')" title="WhatsApp" style="background:#25d366;color:white">💬</button>'
+            : '';
+        var toggleChecked = u.ParticipaExpensas ? 'checked' : '';
+        var toggleDisabled = esAdmin ? '' : 'disabled';
+        return '<td>' + primerTd + '</td>' +
+            '<td>' + u.Tipo + '</td>' +
+            '<td>' + (u.M2 || '-') + '</td>' +
+            '<td>' + propietarioTexto + '</td>' +
+            '<td>' + (u.Inquilino || '-') + '</td>' +
+            '<td>' + (u.NumHabitantes || '-') + '</td>' +
+            '<td style="font-size:0.8rem;">' + _mostrarMedidor('agua', u.TieneMedidorAgua) + _mostrarMedidor('luz', u.TieneMedidorLuz) + _mostrarMedidor('gas', u.TieneMedidorGas) + '</td>' +
+            '<td><label class="switch"><input type="checkbox" class="toggle-expensas" data-id="' + u.Id + '" ' + toggleChecked + ' ' + toggleDisabled + '><span class="slider"></span></label></td>' +
+            '<td><span class="badge estado-' + u.Estado + '">' + u.Estado + '</span></td>' +
+            '<td class="actions">' + acciones + '</td>';
+    }
+
+    function _renderizarUnidades() {
+        var tipo = $('#filtro-tipo').val();
+        var estado = $('#filtro-estado').val();
+        var $body = $('#unidades-body');
+
+        if (!_todasLasUnidades || _todasLasUnidades.length === 0) {
+            $body.html('<tr><td colspan="10" class="empty">No hay unidades</td></tr>');
+            return;
+        }
+
+        // Group all units by ComboId
+        var combos = {};
+        var standalone = [];
+        _todasLasUnidades.forEach(function(u) {
+            if (u.ComboId && u.ComboId !== u.Id) {
+                if (!combos[u.ComboId]) combos[u.ComboId] = { parent: null, children: [] };
+                combos[u.ComboId].children.push(u);
+            } else if (u.ComboId && u.ComboId === u.Id) {
+                if (!combos[u.ComboId]) combos[u.ComboId] = { parent: null, children: [] };
+                combos[u.ComboId].parent = u;
+            } else {
+                standalone.push(u);
+            }
+        });
+
+        function matchesFilter(u) {
+            if (tipo && u.Tipo !== tipo) return false;
+            if (estado && u.Estado !== estado) return false;
+            return true;
+        }
+
+        var html = '';
+
+        // Render combo groups
+        Object.keys(combos).forEach(function(cid) {
+            var g = combos[cid];
+            var parent = g.parent;
+            var children = g.children;
+
+            if (!parent) {
+                // Orphan children (parent filtered or missing) — show matching as standalone
+                children.forEach(function(c) {
+                    if (matchesFilter(c)) html += '<tr class="standalone-row" data-id="' + c.Id + '">' + _filaComunHtml(c) + '</tr>';
+                });
+                return;
+            }
+
+            var matchingChildren = children.filter(matchesFilter);
+            var parentMatches = matchesFilter(parent) || matchingChildren.length > 0;
+            if (!parentMatches) return;
+
+            var hasVisibleChildren = matchingChildren.length > 0;
+            var parentName = parent.NombreUnidad || '#' + parent.Id;
+
+            // Parent row
+            html += '<tr class="combo-parent-row" data-combo-id="' + parent.ComboId + '" data-id="' + parent.Id + '">' +
+                _filaComunHtml(parent, { mostrarToggle: hasVisibleChildren, prefixHtml: hasVisibleChildren ? '' : '<span class="combo-toggle-placeholder"></span>' }) +
+                '</tr>';
+
+            // Child rows (hidden, expandable)
+            if (hasVisibleChildren) {
+                matchingChildren.forEach(function(c) {
+                    html += '<tr class="combo-child-row hidden" data-combo-parent="' + parent.ComboId + '" data-id="' + c.Id + '">' +
+                        _filaComunHtml(c, { prefixHtml: '<span class="combo-indent"></span>', propietarioTexto: '→ ' + parentName }) +
+                        '</tr>';
+                });
+            }
+        });
+
+        // Render standalone units
+        standalone.forEach(function(u) {
+            if (matchesFilter(u)) {
+                html += '<tr class="standalone-row" data-id="' + u.Id + '">' + _filaComunHtml(u) + '</tr>';
+            }
+        });
+
+        $body.html(html || '<tr><td colspan="10" class="empty">No hay unidades</td></tr>');
+    }
+
+    // Filters — re-render from cache without API call
+    $('#filtro-tipo, #filtro-estado').on('change', _renderizarUnidades);
+
+    // Toggle combo expand/collapse
+    $('#unidades-body').on('click', '.combo-toggle', function() {
+        var comboId = $(this).data('combo-id');
+        var children = $('.combo-child-row[data-combo-parent="' + comboId + '"]');
+        children.toggleClass('hidden');
+        $(this).text($(this).text() === '▶' ? '▼' : '▶');
+    });
+
+    // Load filters
+    function loadFilters() {
+        cargarUnidades();
+    }
+
+
+    // Modal functions
+    function abrirModal(unidad) {
+        var eActual = app.getEdificioActual();
+        var edifId = eActual ? eActual.id : (unidad ? unidad.EdificioId : null);
+        // Reset all dynamic sections
+        $('#modal-prop-existente, #modal-prop-nuevo, #modal-inquilino-fields, #modal-inq-nuevo').addClass('hidden');
+        $('#modal-prop-existente').removeClass('hidden');
+        $('#modal-inq-existente').removeClass('hidden');
+        $('input[name="modal-prop-radio"][value="ninguno"]').prop('checked', true);
+        $('input[name="modal-inq-radio"][value="existente"]').prop('checked', true);
+        $('#modal-tiene-inquilino').prop('checked', false);
+        // Pre-fill inquilino select if editing
+        if (unidad && unidad.InquilinoId) {
+            $('#modal-tiene-inquilino').prop('checked', true);
+            $('#modal-inquilino-fields').removeClass('hidden');
+        }
+        // Pre-fill propietario state if editing
+        if (unidad && unidad.PropietarioId) {
+            $('input[name="modal-prop-radio"][value="existente"]').prop('checked', true);
+            $('#modal-prop-existente').removeClass('hidden');
+        }
+        if (edifId) {
+            cargarPropietariosSelect($('#unidad-propietario'), unidad ? unidad.PropietarioId : null, edifId);
+            cargarInquilinosSelect($('#unidad-inquilino'), unidad ? (unidad.InquilinoId || null) : null, edifId);
+        } else {
+            $('#unidad-propietario').find('option:not(:first)').remove();
+            $('#unidad-inquilino').find('option:not(:first)').remove();
+        }
+        _aplicarFiltroMedidoresDesdeEdificio(edifId);
+        $('#modal-unidad-title').text(unidad ? 'Editar Unidad' : 'Nueva Unidad');
+        $('#unidad-edit-id').val(unidad ? unidad.Id : '');
+        $('#unidad-tipo').val(unidad ? unidad.Tipo : '');
+        $('#unidad-nombre').val(unidad ? (unidad.NombreUnidad || '') : '');
+        $('#unidad-m2').val(unidad ? (unidad.M2 || '') : '');
+        $('#unidad-habitantes').val(unidad ? (unidad.NumHabitantes || '') : '');
+        $('#unidad-medidor-agua').prop('checked', unidad ? unidad.TieneMedidorAgua : false);
+        $('#unidad-medidor-luz').prop('checked', unidad ? unidad.TieneMedidorLuz : false);
+        $('#unidad-medidor-gas').prop('checked', unidad ? unidad.TieneMedidorGas : false);
+        $('#unidad-participa').prop('checked', unidad ? unidad.ParticipaExpensas : true);
+        $('#unidad-estado').val(unidad ? unidad.Estado : 'disponible');
+        $('#form-unidad-error').text('');
+        $('#modal-unidad').removeClass('hidden');
+    }
+
+    function cerrarModal() {
+        $('#modal-unidad').addClass('hidden');
+        $('#form-unidad')[0].reset();
+        $('#unidad-edit-id').val('');
+        $('#form-unidad-error').text('');
+    }
+
+    $('#btn-nueva-unidad').on('click', () => abrirModal(null));
+    $('#btn-cancel-unidad, .modal-close').on('click', cerrarModal);
+    $('.modal-backdrop').on('click', cerrarModal);
+
+    $('#form-unidad').on('submit', function(e) {
+        e.preventDefault();
+        const id = $('#unidad-edit-id').val();
+        const $err = $('#form-unidad-error');
+        $err.text('');
+        const $btn = $('#btn-save-unidad');
+        $btn.prop('disabled', true).text('Guardando...');
+        const data = {
+            EdificioId: app.getEdificioActual().id,
+            Tipo: $('#unidad-tipo').val(),
+            NombreUnidad: $('#unidad-nombre').val().trim() || null,
+            M2: parseFloat($('#unidad-m2').val()) || null,
+            NumHabitantes: parseInt($('#unidad-habitantes').val()) || null,
+            TieneMedidorAgua: $('#unidad-medidor-agua').is(':checked'),
+            TieneMedidorLuz: $('#unidad-medidor-luz').is(':checked'),
+            TieneMedidorGas: $('#unidad-medidor-gas').is(':checked'),
+            ParticipaExpensas: $('#unidad-participa').is(':checked'),
+            Estado: $('#unidad-estado').val()
+        };
+        if (!data.Tipo) {
+            showFieldError('unidad-tipo', 'Seleccione un tipo de unidad');
+            $btn.prop('disabled', false).text('Guardar');
+            return;
+        }
+        if (id) {
+            const propRadio = $('input[name="modal-prop-radio"]:checked').val();
+            if (propRadio === 'existente') {
+                const propVal = $('#unidad-propietario').val();
+                data.PropietarioId = propVal ? parseInt(propVal) : null;
+            } else {
+                data.PropietarioId = null;
+            }
+            if (propRadio === 'nuevo') {
+                const pn = {
+                    NombreCompleto: $('#modal-prop-nombre').val().trim()
+                };
+                if (!pn.NombreCompleto) {
+                    showFieldError('modal-prop-nombre', 'Ingrese el nombre del nuevo propietario');
+                    $btn.prop('disabled', false).text('Guardar');
+                    return;
+                }
+                if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(pn.NombreCompleto)) {
+                    showFieldError('modal-prop-nombre', 'El nombre solo puede contener letras, espacios, puntos y guiones');
+                    $btn.prop('disabled', false).text('Guardar');
+                    return;
+                }
+                pn.CiNit = $('#modal-prop-ci').val().trim() || null;
+                if (pn.CiNit && !/^[\d\-]{4,20}$/.test(pn.CiNit)) {
+                    showFieldError('modal-prop-ci', 'El CI/NIT debe tener entre 4 y 20 caracteres (solo números y guiones)');
+                    $btn.prop('disabled', false).text('Guardar');
+                    return;
+                }
+                pn.Contacto = $('#modal-prop-contacto').val().trim() || null;
+                if (pn.Contacto && !/^[\d\+\-\s]{7,20}$/.test(pn.Contacto)) {
+                    showFieldError('modal-prop-contacto', 'El teléfono debe tener entre 7 y 20 dígitos');
+                    $btn.prop('disabled', false).text('Guardar');
+                    return;
+                }
+                pn.Email = $('#modal-prop-email').val().trim() || null;
+                data.propietario_nuevo = pn;
+                data.usuario_propietario = _generarUsuario(pn.NombreCompleto, pn.CiNit);
+            }
+            const inqVal = $('#unidad-inquilino').val();
+            data.InquilinoId = inqVal ? parseInt(inqVal) : null;
+            api.updateUnidad(parseInt(id), data).then(() => {
+                cerrarModal();
+                cargarUnidades();
+                showToast('Unidad actualizada', 'success');
+            }).catch(err => {
+                $err.text(err.message);
+            }).finally(() => {
+                $btn.prop('disabled', false).text('Guardar');
+            });
+        } else {
+            // Create mode: use wizard endpoint
+            var edificioId = data.EdificioId;
+            var payload = {
+                edificio_id: edificioId,
+                unidad: data,
+                propietario_existente_id: null,
+                propietario_nuevo: null,
+                usuario_propietario: null,
+                tiene_baulera: false,
+                datos_baulera: null,
+                tiene_parqueo: false,
+                datos_parqueo: null,
+                tiene_local: false,
+                datos_local: null,
+                tiene_inquilino: false,
+                inquilino_nuevo: null,
+                usuario_inquilino: null,
+                usuario_inquilino_existente_id: null
+            };
+            // Propietario
+            var modoProp = $('input[name="modal-prop-radio"]:checked').val();
+            if (modoProp === 'existente') {
+                var pv = $('#unidad-propietario').val();
+                if (!pv) { showFieldError('unidad-propietario', 'Seleccione un propietario existente'); $btn.prop('disabled', false).text('Guardar'); return; }
+                payload.propietario_existente_id = parseInt(pv);
+            } else if (modoProp === 'nuevo') {
+                var pnom = $('#modal-prop-nombre').val().trim();
+                if (!pnom) { showFieldError('modal-prop-nombre', 'Ingrese el nombre del propietario'); $btn.prop('disabled', false).text('Guardar'); return; }
+                if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(pnom)) {
+                    showFieldError('modal-prop-nombre', 'El nombre solo puede contener letras, espacios, puntos y guiones');
+                    $btn.prop('disabled', false).text('Guardar');
+                    return;
+                }
+                payload.propietario_nuevo = {
+                    NombreCompleto: pnom,
+                    CiNit: $('#modal-prop-ci').val().trim() || null,
+                    Contacto: $('#modal-prop-contacto').val().trim() || null,
+                    Email: $('#modal-prop-email').val().trim() || null,
+                    EdificioId: edificioId
+                };
+                if (payload.propietario_nuevo.CiNit && !/^[\d\-]{4,20}$/.test(payload.propietario_nuevo.CiNit)) {
+                    showFieldError('modal-prop-ci', 'El CI/NIT solo números y guiones (4-20)'); $btn.prop('disabled', false).text('Guardar'); return;
+                }
+                if (payload.propietario_nuevo.Contacto && !/^[\d\+\-\s]{7,20}$/.test(payload.propietario_nuevo.Contacto)) {
+                    showFieldError('modal-prop-contacto', 'Teléfono: solo números, +, -, espacios (7-20)'); $btn.prop('disabled', false).text('Guardar'); return;
+                }
+                if (payload.propietario_nuevo.Email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.propietario_nuevo.Email)) {
+                    showFieldError('modal-prop-email', 'Ingrese un correo electrónico válido'); $btn.prop('disabled', false).text('Guardar'); return;
+                }
+                payload.usuario_propietario = _generarUsuario(payload.propietario_nuevo.NombreCompleto, payload.propietario_nuevo.CiNit);
+            }
+            // Inquilino
+            if ($('#modal-tiene-inquilino').is(':checked')) {
+                payload.tiene_inquilino = true;
+                var modoInq = $('input[name="modal-inq-radio"]:checked').val();
+                if (modoInq === 'existente') {
+                    var iv = $('#unidad-inquilino').val();
+                    if (!iv) { showFieldError('unidad-inquilino', 'Seleccione un inquilino existente'); $btn.prop('disabled', false).text('Guardar'); return; }
+                    payload.inquilino_nuevo = null;
+                    // For existing inquilino we skip via crear-completo; use simple update approach instead
+                    payload.propietario_existente_id = payload.propietario_existente_id || null;
+                    // crear-completo doesn't support existing inquilino selection via ID,
+                    // so create unit first then update with inquilino
+                } else if (modoInq === 'nuevo') {
+                    var inom = $('#modal-inq-nombre').val().trim();
+                    if (!inom) { showFieldError('modal-inq-nombre', 'Ingrese el nombre del inquilino'); $btn.prop('disabled', false).text('Guardar'); return; }
+                    if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(inom)) {
+                        showFieldError('modal-inq-nombre', 'El nombre solo puede contener letras, espacios, puntos y guiones');
+                        $btn.prop('disabled', false).text('Guardar');
+                        return;
+                    }
+                    payload.inquilino_nuevo = {
+                        NombreCompleto: inom,
+                        CiNit: $('#modal-inq-ci').val().trim() || null,
+                        Contacto: $('#modal-inq-contacto').val().trim() || null,
+                        Email: $('#modal-inq-email').val().trim() || null,
+                        EdificioId: edificioId
+                    };
+                    if (payload.inquilino_nuevo.CiNit && !/^[\d\-]{4,20}$/.test(payload.inquilino_nuevo.CiNit)) {
+                        showFieldError('modal-inq-ci', 'El CI/NIT solo números y guiones (4-20)'); $btn.prop('disabled', false).text('Guardar'); return;
+                    }
+                    if (payload.inquilino_nuevo.Contacto && !/^[\d\+\-\s]{7,20}$/.test(payload.inquilino_nuevo.Contacto)) {
+                        showFieldError('modal-inq-contacto', 'Teléfono: solo números, +, -, espacios (7-20)'); $btn.prop('disabled', false).text('Guardar'); return;
+                    }
+                    if (payload.inquilino_nuevo.Email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.inquilino_nuevo.Email)) {
+                        showFieldError('modal-inq-email', 'Ingrese un correo electrónico válido'); $btn.prop('disabled', false).text('Guardar'); return;
+                    }
+                    payload.usuario_inquilino = _generarUsuario(payload.inquilino_nuevo.NombreCompleto, payload.inquilino_nuevo.CiNit);
+                }
+            }
+            // Handle existing inquilino selection: crear-completo only creates new ones
+            // If user selected an existing inquilino, we need a two-step approach
+            var modoInq = $('#modal-tiene-inquilino').is(':checked') ? $('input[name="modal-inq-radio"]:checked').val() : null;
+            if (modoInq === 'existente') {
+                // crear-completo doesn't support inquilino_existente_id,
+                // so create unit first then add inquilino via update
+                delete payload.tiene_inquilino;
+                delete payload.inquilino_nuevo;
+                delete payload.usuario_inquilino;
+                api.request('/unidades/crear-completo', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                }).then(function(resp) {
+                    // Now update the created unit with the existing inquilino
+                    var inqId = parseInt($('#unidad-inquilino').val());
+                    return api.updateUnidad(resp.unidad_id, { InquilinoId: inqId });
+                }).then(function() {
+                    cerrarModal();
+                    cargarUnidades();
+                    showToast('Unidad creada', 'success');
+                }).catch(function(err) {
+                    $err.text(err.message || 'Error al crear unidad');
+                }).finally(function() {
+                    $btn.prop('disabled', false).text('Guardar');
+                });
+            } else {
+                api.request('/unidades/crear-completo', {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                }).then(function() {
+                    cerrarModal();
+                    cargarUnidades();
+                    showToast('Unidad creada', 'success');
+                }).catch(function(err) {
+                    $err.text(err.message || 'Error al crear unidad');
+                }).finally(function() {
+                    $btn.prop('disabled', false).text('Guardar');
+                });
+            }
+        }
+    });
+
+    // Edit
+    $('#content-area').off('click', '.btn-edit').on('click', '.btn-edit', function() {
+        const id = $(this).data('id');
+        api.getUnidad(id).then(u => abrirModal(u))
+            .catch(err => showToast(err.message, 'error'));
+    });
+
+    // Delete
+    $('#content-area').off('click', '.btn-delete').on('click', '.btn-delete', function() {
+        const id = $(this).data('id');
+        if (!confirm('¿Eliminar esta unidad? (eliminación lógica)')) return;
+        api.deleteUnidad(id).then(() => {
+            cargarUnidades();
+            showToast('Unidad eliminada', 'success');
+        }).catch(err => showToast(err.message, 'error'));
+    });
+
+    // Toggle participa-expensas
+    $('#content-area').off('change', '.toggle-expensas').on('change', '.toggle-expensas', function() {
+        const id = $(this).data('id');
+        const participa = $(this).is(':checked');
+        api.toggleParticipaExpensas(id, participa)
+            .then(() => showToast('ParticipaExpensas actualizado', 'success'))
+            .catch(err => {
+                $(this).prop('checked', !participa);
+                showToast(err.message, 'error');
+            });
+    });
+
+    // --- Modal enhanced fields toggles ---
+    $('input[name="modal-prop-radio"]').on('change', function() {
+        var val = $(this).val();
+        $('#modal-prop-existente').toggleClass('hidden', val !== 'existente');
+        $('#modal-prop-nuevo').toggleClass('hidden', val !== 'nuevo');
+    });
+    $('#modal-tiene-inquilino').on('change', function() {
+        $('#modal-inquilino-fields').toggleClass('hidden', !$(this).is(':checked'));
+    });
+    $('input[name="modal-inq-radio"]').on('change', function() {
+        var val = $(this).val();
+        $('#modal-inq-existente').toggleClass('hidden', val !== 'existente');
+        $('#modal-inq-nuevo').toggleClass('hidden', val !== 'nuevo');
+    });
+
+    // --- WhatsApp (usa modal compartido) ---
+    $('#content-area').off('click', '.btn-whatsapp').on('click', '.btn-whatsapp', function() {
+        const unidadId = $(this).data('id');
+        abrirModalWhatsApp(unidadId);
+    });
+
+    loadFilters();
+});
+
+// ---- Helper: auto-generate user from name + CI ----
+function _generarUsuario(nombre, ciNit) {
+    if (!nombre || !nombre.trim()) return null;
+    var u = nombre.toLowerCase().trim().replace(/\s+/g, '').replace(/[^a-z0-9]/g, '');
+    if (u.length < 3) u = 'usr_' + u;
+    if (!/^[a-z]/.test(u)) u = 'u_' + u;
+    if (u.length > 50) u = u.slice(0, 50);
+    var p = (ciNit && ciNit.trim()) || u + '1a';
+    if (p.length < 6) p = p + '1a';
+    if (!/[A-Za-z]/.test(p)) p = p + 'a';
+    if (!/\d/.test(p)) p = p + '1';
+    return { username: u, password: p };
+}
+
+// ---- Medidor visibility helpers (global) ----
+function _aplicarFiltroMedidores(serviciosConfig) {
+    if (!serviciosConfig) return;
+    window._medidoresActivos = {};
+    var totalVisibles = 0;
+    ['agua', 'luz', 'gas'].forEach(function(svc) {
+        var activo = serviciosConfig[svc] && serviciosConfig[svc].activo !== false;
+        window._medidoresActivos[svc] = activo;
+        $('.medidor-check-' + svc).toggle(activo);
+        if (activo) totalVisibles++;
+    });
+    $('.medidores-section').toggle(totalVisibles > 0);
+}
+function _mostrarMedidor(svc, tiene) {
+    if (window._medidoresActivos && window._medidoresActivos[svc] === false) return '';
+    var iconos = {agua: '💧', luz: '⚡', gas: '🔥'};
+    return (iconos[svc] || '') + (tiene ? '✅' : '❌') + ' ';
+}
+function _aplicarFiltroMedidoresDesdeEdificio(edifId) {
+    if (!edifId) return;
+    if (window._edificioCache && window._edificioCache[edifId]) {
+        _aplicarFiltroMedidores(window._edificioCache[edifId].ServiciosConfig);
+    } else {
+        api.getEdificio(edifId).then(function(ed) {
+            if (!window._edificioCache) window._edificioCache = {};
+            window._edificioCache[edifId] = ed;
+            _aplicarFiltroMedidores(ed.ServiciosConfig);
+        }).catch(function() {});
+    }
+}
+
+// ---- Wizard JS ----
+var wizStep = 1;
+
+function wizIrPaso(n) {
+    $('.wiz-panel').addClass('hidden');
+    $('.wiz-panel[data-step="' + n + '"]').removeClass('hidden');
+    $('.wiz-step').removeClass('active');
+    $('.wiz-step[data-step="' + n + '"]').addClass('active');
+    $('#wiz-btn-prev').toggle(n > 1);
+    $('#wiz-btn-next').toggle(n < 4);
+    $('#wiz-btn-save').toggle(n === 4);
+    $('.wiz-panel[data-step="' + n + '"] [id^="wiz-error-"]').text('');
+    if (n === 4) {
+        var ppalInq = $('input[name="wiz-ppal-inq-radio"]:checked').val();
+        var visible = (ppalInq === 'nuevo' || ppalInq === 'existente');
+        $('.wiz-mismo-ppal-opc').toggle(visible);
+    }
+    wizStep = n;
+}
+
+function wizValidarPaso(n) {
+    var $err = $('#wiz-error-' + n);
+    $err.text('');
+    function validarPersona(prefix, label) {
+        var ci = $('#' + prefix + '-ci').val().trim();
+        if (ci && !/^[\d\-]{4,20}$/.test(ci)) { showFieldError(prefix + '-ci', 'CI/NIT: solo números y guiones (4-20)'); return false; }
+        var tel = $('#' + prefix + '-contacto').val().trim();
+        if (tel && !/^[\d\+\-\s]{7,20}$/.test(tel)) { showFieldError(prefix + '-contacto', 'Teléfono: solo números, +, -, espacios (7-20)'); return false; }
+        var email = $('#' + prefix + '-email').val().trim();
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showFieldError(prefix + '-email', 'Ingrese un correo válido'); return false; }
+        return true;
+    }
+    if (n === 1) {
+        // tipo fijo = departamento
+    } else if (n === 2) {
+        var modo = $('input[name="wiz-prop-radio"]:checked').val();
+        if (modo === 'existente') {
+            if (!$('#wiz-prop-select').val()) { $err.text('Seleccione un propietario existente o elija crear uno nuevo'); return false; }
+        } else if (modo === 'nuevo') {
+            var pn = $('#wiz-prop-nombre').val().trim();
+            if (!pn) { showFieldError('wiz-prop-nombre', 'Ingrese el nombre del propietario'); return false; }
+            if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(pn)) { showFieldError('wiz-prop-nombre', 'Solo letras, espacios, puntos y guiones'); return false; }
+            if (!validarPersona('wiz-prop', 'propietario')) return false;
+        }
+    } else if (n === 3) {
+        var ppalInq = $('input[name="wiz-ppal-inq-radio"]:checked').val();
+        if (ppalInq === 'nuevo') {
+            var n = $('#wiz-ppal-inq-nombre').val().trim();
+            if (!n) { showFieldError('wiz-ppal-inq-nombre', 'Ingrese el nombre del inquilino principal'); return false; }
+            if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(n)) { showFieldError('wiz-ppal-inq-nombre', 'Solo letras, espacios, puntos y guiones'); return false; }
+            if (!validarPersona('wiz-ppal-inq', 'inquilino principal')) return false;
+        } else if (ppalInq === 'existente') {
+            if (!$('#wiz-ppal-inq-select').val()) { $('#wiz-error-3').text('Seleccione un inquilino existente'); return false; }
+        }
+    } else if (n === 4) {
+        function validarSubInquilino(prefix, label) {
+            var val = $('input[name="wiz-' + prefix + '-inq-radio"]:checked').val();
+            if (val === 'nuevo') {
+                var n = $('#wiz-' + prefix + '-inq-nombre').val().trim();
+                if (!n) { showFieldError('wiz-' + prefix + '-inq-nombre', 'Ingrese el nombre del inquilino de ' + label); return false; }
+                if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s\.'-]+$/.test(n)) { showFieldError('wiz-' + prefix + '-inq-nombre', 'Solo letras, espacios, puntos y guiones'); return false; }
+                if (!validarPersona('wiz-' + prefix + '-inq', 'inquilino de ' + label)) return false;
+            } else if (val === 'existente') {
+                if (!$('#wiz-' + prefix + '-inq-select').val()) { $('#wiz-error-4').text('Seleccione un inquilino existente para ' + label); return false; }
+            }
+            return true;
+        }
+        if (!validarSubInquilino('baulera', 'la baulera')) return false;
+        if (!validarSubInquilino('parqueo', 'el parqueo')) return false;
+        if (!validarSubInquilino('local', 'el local')) return false;
+    }
+    return true;
+}
+
+function wizRecolectar() {
+    // Step 1: Unit
+    var eActual = app.getEdificioActual();
+    var edificioId = eActual ? eActual.id : 0;
+    var data = {
+        edificio_id: edificioId,
+        unidad: {
+            EdificioId: edificioId,
+            Tipo: $('#wiz-tipo').val(),
+            NombreUnidad: $('#wiz-nombre').val().trim() || null,
+            M2: parseFloat($('#wiz-m2').val()) || null,
+            NumHabitantes: parseInt($('#wiz-habitantes').val()) || null,
+            TieneMedidorAgua: $('#wiz-medidor-agua').is(':checked'),
+            TieneMedidorLuz: $('#wiz-medidor-luz').is(':checked'),
+            TieneMedidorGas: $('#wiz-medidor-gas').is(':checked'),
+            ParticipaExpensas: $('#wiz-participa').is(':checked'),
+            Estado: 'disponible'
+        },
+        propietario_existente_id: null,
+        propietario_nuevo: null,
+        usuario_propietario: null,
+        tiene_baulera: false,
+        datos_baulera: null,
+        tiene_parqueo: false,
+        datos_parqueo: null,
+        tiene_local: false,
+        datos_local: null,
+        tiene_inquilino: false,
+        inquilino_nuevo: null,
+        usuario_inquilino: null,
+        usuario_inquilino_existente_id: null
+    };
+    // Step 2: Owner
+    var modoProp = $('input[name="wiz-prop-radio"]:checked').val();
+    if (modoProp === 'existente') {
+        data.propietario_existente_id = parseInt($('#wiz-prop-select').val());
+    } else if (modoProp === 'nuevo') {
+        data.propietario_nuevo = {
+            NombreCompleto: $('#wiz-prop-nombre').val().trim(),
+            CiNit: $('#wiz-prop-ci').val().trim() || null,
+            Contacto: $('#wiz-prop-contacto').val().trim() || null,
+            Email: $('#wiz-prop-email').val().trim() || null,
+            EdificioId: edificioId
+        };
+    }
+    // Step 3: Owner user + main unit inquilino
+    if (modoProp === 'nuevo' && data.propietario_nuevo) {
+        data.usuario_propietario = _generarUsuario(data.propietario_nuevo.NombreCompleto, data.propietario_nuevo.CiNit);
+    }
+    var ppalInq = $('input[name="wiz-ppal-inq-radio"]:checked').val();
+    if (ppalInq === 'nuevo') {
+        data.tiene_inquilino = true;
+        data.inquilino_nuevo = {
+            NombreCompleto: $('#wiz-ppal-inq-nombre').val().trim(),
+            CiNit: $('#wiz-ppal-inq-ci').val().trim() || null,
+            Contacto: $('#wiz-ppal-inq-contacto').val().trim() || null,
+            Email: $('#wiz-ppal-inq-email').val().trim() || null,
+            EdificioId: edificioId
+        };
+        data.usuario_inquilino = _generarUsuario(data.inquilino_nuevo.NombreCompleto, data.inquilino_nuevo.CiNit);
+    } else if (ppalInq === 'existente') {
+        data.tiene_inquilino = true;
+        data.inquilino_existente_id = parseInt($('#wiz-ppal-inq-select').val());
+    }
+    // Step 4: Sub-unidades
+    data.tiene_baulera = $('#wiz-tiene-baulera').is(':checked');
+    data.tiene_parqueo = $('#wiz-tiene-parqueo').is(':checked');
+    data.tiene_local = $('#wiz-tiene-local').is(':checked');
+
+    function recolectarSubUnidad(prefix, tipo) {
+        var tiene = $('#' + prefix + '-tiene-' + tipo).is(':checked');
+        if (!tiene) return null;
+        var inqVal = $('input[name="wiz-' + tipo + '-inq-radio"]:checked').val();
+        var obj = {
+            unidad: {
+                EdificioId: edificioId,
+                Tipo: tipo,
+                NombreUnidad: $('#wiz-' + tipo + '-nombre').val().trim() || (tipo.charAt(0).toUpperCase() + tipo.slice(1) + ' ' + edificioId),
+                M2: parseFloat($('#wiz-' + tipo + '-m2').val()) || null,
+                NumHabitantes: parseInt($('#wiz-' + tipo + '-habitantes').val()) || null,
+                TieneMedidorAgua: $('.wiz-' + tipo + '-med-agua').is(':checked'),
+                TieneMedidorLuz: $('.wiz-' + tipo + '-med-luz').is(':checked'),
+                TieneMedidorGas: $('.wiz-' + tipo + '-med-gas').is(':checked'),
+                ParticipaExpensas: true,
+                Estado: 'disponible'
+            },
+            tiene_inquilino: false,
+            inquilino_nuevo: null,
+            inquilino_existente_id: null,
+            usuario_inquilino: null,
+            usuario_inquilino_existente_id: null
+        };
+        if (inqVal === 'nuevo') {
+            obj.tiene_inquilino = true;
+            obj.inquilino_nuevo = {
+                NombreCompleto: $('#wiz-' + tipo + '-inq-nombre').val().trim(),
+                CiNit: $('#wiz-' + tipo + '-inq-ci').val().trim() || null,
+                Contacto: $('#wiz-' + tipo + '-inq-contacto').val().trim() || null,
+                Email: $('#wiz-' + tipo + '-inq-email').val().trim() || null,
+                EdificioId: edificioId
+            };
+            obj.usuario_inquilino = _generarUsuario(obj.inquilino_nuevo.NombreCompleto, obj.inquilino_nuevo.CiNit);
+        } else if (inqVal === 'existente') {
+            obj.tiene_inquilino = true;
+            obj.inquilino_existente_id = parseInt($('#wiz-' + tipo + '-inq-select').val());
+        } else if (inqVal === 'mismo_ppal') {
+            obj.tiene_inquilino = true;
+            obj.mismo_inquilino_ppal = true;
+        }
+        return obj;
+    }
+    data.datos_baulera = recolectarSubUnidad('wiz', 'baulera');
+    data.datos_parqueo = recolectarSubUnidad('wiz', 'parqueo');
+    data.datos_local = recolectarSubUnidad('wiz', 'local');
+    return data;
+}
+
+function wizAbrir() {
+    wizIrPaso(1);
+    $('#form-wizard')[0].reset();
+    $('#form-wizard-error').text('');
+    $('#wiz-ppal-inq-nuevo, #wiz-ppal-inq-existente').addClass('hidden');
+    $('#wiz-baulera-fields, #wiz-parqueo-fields, #wiz-local-fields').addClass('hidden');
+    $('#wiz-baulera-inq-nuevo, #wiz-baulera-inq-existente').addClass('hidden');
+    $('#wiz-parqueo-inq-nuevo, #wiz-parqueo-inq-existente').addClass('hidden');
+    $('#wiz-local-inq-nuevo, #wiz-local-inq-existente').addClass('hidden');
+    $('#wiz-prop-existente, #wiz-prop-nuevo').addClass('hidden');
+    $('#wiz-prop-radio[value="ninguno"]').prop('checked', true);
+    $('input[name="wiz-ppal-inq-radio"][value="no"]').prop('checked', true);
+    $('input[name="wiz-baulera-inq-radio"][value="no"]').prop('checked', true);
+    $('input[name="wiz-parqueo-inq-radio"][value="no"]').prop('checked', true);
+    $('input[name="wiz-local-inq-radio"][value="no"]').prop('checked', true);
+    // Load propietarios filtered by current building
+    var eActual = typeof app !== 'undefined' ? app.getEdificioActual() : null;
+    var edifId = eActual ? eActual.id : null;
+    cargarWizPropietarios(edifId);
+    cargarWizInquilinos(edifId);
+    _aplicarFiltroMedidoresDesdeEdificio(edifId);
+    $('#modal-wizard').removeClass('hidden').css('display', '');
+}
+
+function cargarWizPropietarios(edifId) {
+    var params = {};
+    if (edifId) params.edificio_id = edifId;
+    api.listPropietarios(params).then(function(props) {
+        var $sel = $('#wiz-prop-select');
+        $sel.find('option:not(:first)').remove();
+        props.forEach(function(p) {
+            $sel.append('<option value="' + p.Id + '">' + p.NombreCompleto + '</option>');
+        });
+    });
+}
+
+function cargarWizInquilinos(edifId) {
+    var params = {};
+    if (edifId) params.edificio_id = edifId;
+    api.inquilinos.list(params).then(function(inqs) {
+        var sels = ['#wiz-ppal-inq-select', '#wiz-baulera-inq-select', '#wiz-parqueo-inq-select', '#wiz-local-inq-select'];
+        sels.forEach(function(selId) {
+            var $sel = $(selId);
+            $sel.find('option:not(:first)').remove();
+            inqs.forEach(function(i) {
+                $sel.append('<option value="' + i.Id + '">' + i.NombreCompleto + '</option>');
+            });
+        });
+    });
+}
+
+$('#btn-wizard-unidad').on('click', wizAbrir);
+
+$('#wiz-btn-next').on('click', function() {
+    if (!wizValidarPaso(wizStep)) return;
+    wizIrPaso(wizStep + 1);
+});
+
+$('#wiz-btn-prev').on('click', function() {
+    wizIrPaso(wizStep - 1);
+});
+
+$('.wizard-close').on('click', function() {
+    $('#modal-wizard').addClass('hidden').css('display', 'none');
+});
+
+// Toggle owner create/select/none
+$('input[name="wiz-prop-radio"]').on('change', function() {
+    var val = $(this).val();
+    $('#wiz-prop-existente').toggleClass('hidden', val !== 'existente');
+    $('#wiz-prop-nuevo').toggleClass('hidden', val !== 'nuevo');
+});
+
+// Toggle sub-unidad fields
+$('#wiz-tiene-baulera').on('change', function() {
+    $('#wiz-baulera-fields').toggleClass('hidden', !$(this).is(':checked'));
+});
+$('#wiz-tiene-parqueo').on('change', function() {
+    $('#wiz-parqueo-fields').toggleClass('hidden', !$(this).is(':checked'));
+});
+$('#wiz-tiene-local').on('change', function() {
+    $('#wiz-local-fields').toggleClass('hidden', !$(this).is(':checked'));
+});
+
+// Toggle main inquilino fields
+$('input[name="wiz-ppal-inq-radio"]').on('change', function() {
+    var v = $(this).val();
+    $('#wiz-ppal-inq-nuevo').toggleClass('hidden', v !== 'nuevo');
+    $('#wiz-ppal-inq-existente').toggleClass('hidden', v !== 'existente');
+});
+
+// Toggle sub-unit inquilino fields
+function toggleSubInquilino(prefix) {
+    $('input[name="wiz-' + prefix + '-inq-radio"]').on('change', function() {
+        var v = $(this).val();
+        $('#wiz-' + prefix + '-inq-nuevo').toggleClass('hidden', v !== 'nuevo');
+        $('#wiz-' + prefix + '-inq-existente').toggleClass('hidden', v !== 'existente');
+    });
+}
+toggleSubInquilino('baulera');
+toggleSubInquilino('parqueo');
+toggleSubInquilino('local');
+
+// Auto-attach clearFieldError to all wizard inputs
+$('#form-wizard').on('focusin', 'input, select', function() {
+    clearFieldError(this.id);
+});
+
+// Submit wizard
+$('#form-wizard').on('submit', function(e) {
+    e.preventDefault();
+    if (!wizValidarPaso(wizStep)) return;
+    var data = wizRecolectar();
+    var $err = $('#form-wizard-error');
+    $err.text('');
+    var $btn = $('#wiz-btn-save');
+    $btn.prop('disabled', true).text('Guardando...');
+    api.request('/unidades/crear-completo', {
+        method: 'POST',
+        body: JSON.stringify(data)
+    }).then(function(resp) {
+        $('#modal-wizard').addClass('hidden').css('display', 'none');
+        cargarUnidades();
+        showToast('Unidad creada correctamente (ID: ' + resp.unidad_id + ')', 'success');
+    }).catch(function(err) {
+        $err.text(err.message || 'Error al crear unidad');
+    }).finally(function() {
+        $btn.prop('disabled', false).text('Guardar Todo');
+    });
+});
+</script>
